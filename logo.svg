@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b0d10"/><stop offset="1" stop-color="#0a0a0c"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f87171"/><stop offset="1" stop-color="#dc2626"/></linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff1f1" stop-opacity=".45"/><stop offset="1" stop-color="#fff1f1" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="1200" height="400" rx="48" fill="url(#bg)"/>
+  <g transform="translate(70,40)">
+    <circle cx="160" cy="160" r="150" fill="#131317" stroke="url(#gold)" stroke-width="8"/>
+    <!-- beam -->
+    <path d="M150 98 L300 40 L300 150 Z" fill="url(#beam)"/>
+    <!-- rising bars in the beam -->
+    <rect x="196" y="112" width="18" height="34" rx="3" fill="url(#gold)"/>
+    <rect x="224" y="92" width="18" height="54" rx="3" fill="url(#gold)"/>
+    <rect x="252" y="70" width="18" height="76" rx="3" fill="url(#gold)"/>
+    <path d="M192 104 L230 84 L258 62 L282 44" fill="none" stroke="#fff7ed" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M270 40 L286 42 L282 58" fill="none" stroke="#fff7ed" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- lighthouse -->
+    <path d="M120 112 L180 112 L170 92 L130 92 Z" fill="url(#gold)"/>
+    <rect x="132" y="70" width="36" height="22" rx="4" fill="#fff7ed"/>
+    <path d="M128 70 L150 52 L172 70 Z" fill="url(#gold)"/>
+    <path d="M126 112 L174 112 L186 250 L114 250 Z" fill="#f4f1e8"/>
+    <path d="M122 150 L178 150 L180 172 L120 172 Z M117 205 L183 205 L185 227 L115 227 Z" fill="#ef4444"/>
+    <rect x="143" y="225" width="14" height="25" rx="6" fill="#131317"/>
+    <!-- water -->
+    <path d="M30 262 Q60 248 90 262 T150 262 T210 262 T270 262 T300 262" fill="none" stroke="#a1a1aa" stroke-width="7" stroke-linecap="round"/>
+    <path d="M52 286 Q82 272 112 286 T172 286 T232 286 T272 286" fill="none" stroke="#52525b" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <g font-family="Montserrat, 'Segoe UI', Arial, sans-serif">
+    <text x="430" y="185" font-size="86" font-weight="800" fill="#ffffff">Profit<tspan fill="url(#gold)">Harbor</tspan><tspan font-size="56" font-weight="700" fill="#ef4444" dx="14">AI</tspan></text>
+    <rect x="434" y="215" width="680" height="4" rx="2" fill="url(#gold)" opacity=".8"/>
+    <text x="436" y="290" font-size="40" font-weight="600" fill="#e4e4e7" letter-spacing="6">REVENUE &amp; SALES COMMAND</text>
+  </g>
+</svg>
