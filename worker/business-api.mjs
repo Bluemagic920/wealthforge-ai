@@ -22,7 +22,7 @@ const DEFAULTS = Object.freeze({
     live: { account: 'acct_1UWd63AQCOww3CbZ', unlimited: { id: 'price_1UXkBDAQCOww3CbZpXEDYoHB', product: 'prod_VYrvpTTliKAmnn', amount: 4999 }, prices: {
       month: { id: 'price_1UXk8pAQCOww3CbZm6PjdBil', amount: 12999 },
       year: { id: 'price_1UYO1JAQCOww3CbZAMWwOC7N', amount: 132590 } } },
-    test: { account: 'acct_1UWd69AJcPWZlA8s', prices: {
+    test: { account: 'acct_1UWd69AJcPWZlA8s', unlimited: { id: 'price_1Uhu4dAJcPWZlA8sWGvU9FLl', product: 'prod_VjMoS48UFHbqyF', amount: 4999 }, prices: {
       month: { id: 'price_1Uc5Z1AJcPWZlA8sEhP4K4Mb', amount: 12999 },
       year: { id: 'price_1Uc5Z2AJcPWZlA8s96n61KyL', amount: 132590 } } }
   },
