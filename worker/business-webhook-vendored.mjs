@@ -278,7 +278,8 @@ return {LIVE_BUSINESS_PRICES};
 const PROJECT='https://nhiqbcevcdxfzvrprgck.supabase.co';
 export const SANDBOX_BUSINESS_PRICES=Object.freeze([
  {priceId:'price_1Uc5Z1AJcPWZlA8sEhP4K4Mb',productId:'prod_VdMHQOCOBLAiwX',kind:'business',interval:'month',currency:'usd',unitAmount:12999,employees:20},
- {priceId:'price_1Uc5Z2AJcPWZlA8s96n61KyL',productId:'prod_VdMHQOCOBLAiwX',kind:'business',interval:'year',currency:'usd',unitAmount:132590,employees:20}
+ {priceId:'price_1Uc5Z2AJcPWZlA8s96n61KyL',productId:'prod_VdMHQOCOBLAiwX',kind:'business',interval:'year',currency:'usd',unitAmount:132590,employees:20},
+ {priceId:'price_1Uhu4dAJcPWZlA8sWGvU9FLl',productId:'prod_VjMoS48UFHbqyF',kind:'unlimited',interval:'month',currency:'usd',unitAmount:4999,employees:0}
 ]);
 export function createBusinessBillingWorker({productionApproved=false,fetcher=fetch}={}){
  return {async fetch(request,env){
