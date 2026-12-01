@@ -31,11 +31,14 @@ test('compatibility proxy pins the existing service and forwards only required h
 
 test('built integration uses existing credentials for checkout and preserves Pro/Business webhook isolation',async()=>{
  const {build}=require('../tools/build-business-shared-live.cjs'),originalFetch=global.fetch;
- const end=Math.floor(Date.now()/1000)+86400,secret='whsec_local_integration_fixture';let interval='month',commitFailure=false,proWrites=0,commits=0,proSubscription=false,attempt=null;
+ const end=Math.floor(Date.now()/1000)+86400,secret='whsec_local_integration_fixture';let interval='month',commitFailure=false,proWrites=0,commits=0,proSubscription=false,attempt=null,unlimited=false,addonInvoiceLine=false;
  const events=new Set(),calls=[],state={mode:'live',hasCompany:true,organizationId:ORG,eligible:true,lifetimeBusiness:false,customerId:'cus_Business1',reviewRequired:false,subscriptionStatus:null,subscriptionActive:false};
  const price=()=>({id:interval==='month'?'price_1UXk8pAQCOww3CbZm6PjdBil':'price_1UYO1JAQCOww3CbZAMWwOC7N',product:'prod_VYrsLhqHn5ddVs',livemode:true,active:true,currency:'usd',unit_amount:interval==='month'?12999:132590,recurring:{interval,interval_count:1,usage_type:'licensed'}});
- const subscription=()=>({id:proSubscription?'sub_Pro1':'sub_Business1',customer:'cus_Business1',livemode:true,status:'active',metadata:proSubscription?{ph_user_id:USER}:{ironcrest_organization_id:ORG},latest_invoice:'in_Business1',items:{has_more:false,data:[{price:proSubscription?{...price(),id:'price_1UWeMkAQCOww3CbZbJFhn4QZ'}:price(),quantity:1,current_period_end:end}]},cancel_at_period_end:false});
- const invoice=()=>({id:'in_Business1',customer:'cus_Business1',livemode:true,status:'paid',amount_remaining:0,currency:'usd',parent:{subscription_details:{subscription:'sub_Business1'}},lines:{has_more:false,data:[{quantity:1,period:{start:end-172800,end},pricing:{price_details:{price:price().id,product:price().product}},parent:{subscription_item_details:{subscription:'sub_Business1',proration:false}}}]}});
+ const addonPrice={...price(),id:'price_1UXkBDAQCOww3CbZpXEDYoHB',product:'prod_VYrvpTTliKAmnn',unit_amount:4999};
+ const addonItem={price:addonPrice,quantity:1,current_period_end:end};
+ const addonLine={quantity:1,period:{start:end-172800,end},pricing:{price_details:{price:addonPrice.id,product:addonPrice.product}},parent:{subscription_item_details:{subscription:'sub_Business1',proration:false}}};
+ const subscription=()=>({id:proSubscription?'sub_Pro1':'sub_Business1',customer:'cus_Business1',livemode:true,status:'active',metadata:proSubscription?{ph_user_id:USER}:{ironcrest_organization_id:ORG},latest_invoice:'in_Business1',items:{has_more:false,data:[{price:proSubscription?{...price(),id:'price_1UWeMkAQCOww3CbZbJFhn4QZ'}:price(),quantity:1,current_period_end:end},...(!proSubscription&&unlimited?[addonItem]:[])]},cancel_at_period_end:false});
+ const invoice=()=>({id:'in_Business1',customer:'cus_Business1',livemode:true,status:'paid',amount_remaining:0,currency:'usd',parent:{subscription_details:{subscription:'sub_Business1'}},lines:{has_more:false,data:[{quantity:1,period:{start:end-172800,end},pricing:{price_details:{price:price().id,product:price().product}},parent:{subscription_item_details:{subscription:'sub_Business1',proration:false}}},...(addonInvoiceLine?[addonLine]:[])]}});
  global.fetch=async(input,init={})=>{
   const u=new URL(typeof input==='string'?input:input.url),body=init.body?JSON.parse(init.headers?.['Content-Type']==='application/x-www-form-urlencoded'?'null':init.body):null;calls.push({path:u.pathname,method:init.method||'GET',body});
   if(u.pathname==='/auth/v1/user')return json({id:USER,email:'fixture@example.com',email_confirmed_at:'2026-01-01'});
@@ -49,7 +52,7 @@ test('built integration uses existing credentials for checkout and preserves Pro
   }
   if(u.pathname==='/rest/v1/rpc/ironcrest_billing_event_operation'){
    if(body.p_mode!=='live')throw Error('Unexpected mode');
-   switch(body.p_operation){case 'mapped':return json({mapped:true});case 'acquire':return json({token:ORG});case 'has_event':return json({exists:events.has(body.p_data.eventId)});case 'release':return json({ok:true});case 'commit':if(commitFailure)return json({},503);commits++;events.add(body.p_data.eventId);assert.equal(body.p_data.snapshot.business_active,true);assert.equal(body.p_data.snapshot.employee_limit,20);return json({ok:true});default:throw Error('Unexpected billing operation '+body.p_operation);}
+   switch(body.p_operation){case 'mapped':return json({mapped:true});case 'acquire':return json({token:ORG});case 'has_event':return json({exists:events.has(body.p_data.eventId)});case 'release':return json({ok:true});case 'commit':if(commitFailure)return json({},503);commits++;events.add(body.p_data.eventId);const funded=!unlimited||addonInvoiceLine;assert.equal(body.p_data.snapshot.business_active,funded);assert.equal(body.p_data.snapshot.employee_limit,funded?20:0);assert.equal(body.p_data.snapshot.unlimited_employees,unlimited&&funded);return json({ok:true});default:throw Error('Unexpected billing operation '+body.p_operation);}
   }
   if(u.hostname==='api.stripe.com'){
    assert.equal(new Headers(init.headers).get('Authorization'),'Bearer sk_live_existingfixture');
@@ -73,6 +76,12 @@ test('built integration uses existing credentials for checkout and preserves Pro
   assert.equal((await signed('evt_Business1')).status,200);assert.equal(commits,1,'duplicate Business delivery is not committed twice');
   assert.equal((await signed('evt_Pro1',true)).status,200);assert.equal(proWrites,1);assert.equal(commits,1,'a processed Pro event never enters Business storage');
   assert.equal((await signed('evt_Bad1',false,true)).status,400);assert.equal(commits,1);
+  unlimited=true;
+  assert.equal((await signed('evt_AddonUnfunded')).status,200,'the unfunded snapshot is acknowledged without granting access');
+  assert.equal(commits,2);
+  addonInvoiceLine=true;
+  assert.equal((await signed('evt_AddonPaid')).status,200);
+  assert.equal(commits,3,'the paid invoice covering both items grants the unlimited entitlement');
   commitFailure=true;assert.equal((await signed('evt_BusinessRetry')).status,500,'a Business storage failure is retried by Stripe');
   assert.equal(env.BUSINESS_STRIPE_KEY,undefined);assert.equal(env.BUSINESS_DATABASE_KEY,undefined,'no copied credentials were required');
   const closed=(await import('data:text/javascript;base64,'+Buffer.from(build()).toString('base64'))).default;const before=calls.length;
