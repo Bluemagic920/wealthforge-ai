@@ -22,4 +22,10 @@ Settings on `profitharbor-ai-live-api`: `ENABLE_BUSINESS_INTEGRATION=true`, `BUS
 
 Existing paid monthly and annual Stripe test invoices and committed webhook/cancellation records were verified. The owner declined another login and accepted that previous purchase evidence. New regression checks exercise the built shared runtime, checkout, signed Pro/Business isolation, duplicates, signature rejection, retry behavior, source gates, fixed-host proxying and header filtering. Existing memberships and billing records are preserved.
 
+### Optional Unlimited Employees add-on
+
+The monthly Business checkout can include one $49.99/month Unlimited Employees add-on on the same subscription. Annual Business checkout stays available by itself. The existing webhook already recognizes the combined monthly subscription.
+
+Before opening add-on checkout, apply the updated `docs/business-checkout-attempts.sql` to persist the add-on selection, deploy the rebuilt billing Worker with `ENABLE_BUSINESS_UNLIMITED_ADDON` unset, and confirm the combined monthly price and paid-invoice-to-entitlement flow in an approved test environment. Set `ENABLE_BUSINESS_UNLIMITED_ADDON=true` on the billing Worker only after sign-off. If disabling the offer, turn off that flag on the updated Worker so pending add-on reservations still cannot be reused for base-only checkout.
+
 Rollback: close `ENABLE_BUSINESS_CHECKOUT` and disable `ENABLE_BUSINESS_INTEGRATION` to restore original Pro routing. Retain all billing mappings, journals and snapshots.
