@@ -8,7 +8,7 @@ Build the approved artifact:
 node tools/build-business-shared-live.cjs <output-path> --production-approved
 ```
 
-The builder retains the inspected Pro service and verified Business-to-Pro access change. It embeds the reviewed Ironcrest webhook bundle from Ironcrest main `0c95f2c`, SHA-256 `279413a7f698173871f2fc83f2b14738eac33984ee6fb2cdf75672f314015ef2`. The vendored module is deliberately pinned; re-review an upstream update before changing the hash.
+The builder retains the inspected Pro service and verified Business-to-Pro access change. It embeds the reviewed Ironcrest webhook bundle from Ironcrest main `0c95f2c` with the ProfitHarbor sandbox add-on price added. The bundle has SHA-256 `3127fd3bc9754cf0f21359e933d6c61e7fd11d86be055f45bbc785c529022f62`. The vendored module is deliberately pinned; re-review an upstream update before changing the hash.
 
 Business status, checkout and portal routes use the existing live credentials. Authenticated status verifies the correct live account, monthly price and annual price without a purchase. Checkout still requires its independent source approval, webhook readiness, reservation readiness and open-checkout settings.
 
