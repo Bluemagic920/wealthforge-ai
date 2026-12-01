@@ -19,10 +19,10 @@ const DEFAULTS = Object.freeze({
   stripeVersion: '2026-10-28.endive',
   // Same accounts and prices the Business billing webhook accepts.
   catalog: {
-    live: { account: 'acct_1UWd63AQCOww3CbZ', prices: {
+    live: { account: 'acct_1UWd63AQCOww3CbZ', unlimited: { id: 'price_1UXkBDAQCOww3CbZpXEDYoHB', product: 'prod_VYrvpTTliKAmnn', amount: 4999 }, prices: {
       month: { id: 'price_1UXk8pAQCOww3CbZm6PjdBil', amount: 12999 },
       year: { id: 'price_1UYO1JAQCOww3CbZAMWwOC7N', amount: 132590 } } },
-    test: { account: 'acct_1UWd69AJcPWZlA8s', prices: {
+    test: { account: 'acct_1UWd69AJcPWZlA8s', unlimited: { id: 'price_1Uhu4dAJcPWZlA8sWGvU9FLl', product: 'prod_VjMoS48UFHbqyF', amount: 4999 }, prices: {
       month: { id: 'price_1Uc5Z1AJcPWZlA8sEhP4K4Mb', amount: 12999 },
       year: { id: 'price_1Uc5Z2AJcPWZlA8s96n61KyL', amount: 132590 } } }
   },
@@ -77,9 +77,12 @@ export function createBusinessApi(options = {}) {
     const key = env.BUSINESS_STRIPE_KEY;
     if (typeof key !== 'string' || !new RegExp('^[sr]k_' + mode + '_[A-Za-z0-9]+$').test(key)) return null;
     if (!env.SUPABASE_SERVICE_ROLE_KEY) return null;
-    return { mode, key, catalog: config.catalog[mode], open: env.ENABLE_BUSINESS_CHECKOUT === 'true'
+    const catalog = config.catalog[mode];
+    const open = env.ENABLE_BUSINESS_CHECKOUT === 'true'
       && env.BUSINESS_WEBHOOK_READY === 'true' && env.BUSINESS_CHECKOUT_ATTEMPTS_READY === 'true'
-      && (mode === 'test' || options.productionApproved === true) };
+      && (mode === 'test' || options.productionApproved === true);
+    return { mode, key, catalog, open, unlimitedAddonAvailable: open && Boolean(catalog?.unlimited)
+      && env.ENABLE_BUSINESS_UNLIMITED_ADDON === 'true' };
   }
 
   function databaseHeaders(env) {
@@ -123,6 +126,7 @@ export function createBusinessApi(options = {}) {
     if (!r.ok) throw Error('Checkout reservation unavailable');
     const a = await boundedJson(r,20000);
     if (!UUID.test(a?.attemptId || '') || !['month','year'].includes(a.interval) || !origins.has(a.origin)
+      || ('unlimitedEmployees' in a && typeof a.unlimitedEmployees !== 'boolean')
       || !Number.isSafeInteger(a.expiresAt) || !/^cus_[A-Za-z0-9]+$/.test(a.customerId || '')
       || !UUID.test(a.organizationId || '') || (a.sessionId !== null && !/^cs_[A-Za-z0-9_]+$/.test(a.sessionId || '')))
       throw Error('Invalid checkout reservation');
@@ -158,12 +162,15 @@ export function createBusinessApi(options = {}) {
 
   // Authenticated status checks verify saved credentials without starting a
   // purchase. This works for existing team members without changing eligibility.
-  async function verifyCatalog(setup, intervals = ['month','year']) {
+  async function verifyCatalog(setup, intervals = ['month','year'], unlimited = false) {
     const account = await stripe(setup, '/account');
     if (account?.id !== setup.catalog.account) throw Error('Stripe account mismatch');
-    for (const interval of intervals) {
-      const price = setup.catalog.prices[interval], receipt = await stripe(setup, '/prices/' + price.id);
+    const prices = intervals.map(interval => ({ ...setup.catalog.prices[interval], interval }));
+    if (unlimited) prices.push({ ...setup.catalog.unlimited, interval: 'month' });
+    for (const {interval, ...price} of prices) {
+      const receipt = await stripe(setup, '/prices/' + price.id);
       if (receipt.id !== price.id || receipt.livemode !== (setup.mode === 'live') || receipt.active !== true
+        || (price.product && receipt.product !== price.product)
         || receipt.currency !== 'usd' || receipt.unit_amount !== price.amount || receipt.recurring?.interval !== interval
         || receipt.recurring.interval_count !== 1) throw Error('Unexpected Business price');
     }
@@ -172,7 +179,7 @@ export function createBusinessApi(options = {}) {
   function publicStatus(setup, state) {
     const active = state.lifetimeBusiness === true || state.subscriptionActive === true;
     return {
-      available: true, checkoutOpen: setup.open, mode: setup.mode,
+      available: true, checkoutOpen: setup.open, mode: setup.mode, unlimitedAddonAvailable: setup.unlimitedAddonAvailable,
       plan: active ? 'business' : 'none', active, lifetime: state.lifetimeBusiness === true,
       // Test-mode payments never unlock the live Ironcrest workspace.
       workspaceAccess: state.lifetimeBusiness === true || (setup.mode === 'live' && state.subscriptionActive === true),
@@ -191,9 +198,13 @@ export function createBusinessApi(options = {}) {
     if (!/^application\/json(?:\s*;|$)/i.test((request.headers.get('Content-Type') || '').trim())) throw new Stop(415, 'json_required', 'JSON required.');
     let body;
     try { body = await boundedJson(request, 2048); } catch { throw new Stop(400, 'invalid_request', 'Invalid request.'); }
-    if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(k => !['interval', 'companyName'].includes(k))
-      || !['month', 'year'].includes(body.interval) || ('companyName' in body && typeof body.companyName !== 'string'))
+    if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(k => !['interval', 'companyName', 'unlimitedEmployees'].includes(k))
+      || !['month', 'year'].includes(body.interval) || ('companyName' in body && typeof body.companyName !== 'string')
+      || ('unlimitedEmployees' in body && typeof body.unlimitedEmployees !== 'boolean'))
       throw new Stop(400, 'invalid_request', 'Choose monthly or annual billing.');
+    const unlimitedEmployees = body.unlimitedEmployees === true;
+    if (unlimitedEmployees && (!setup.unlimitedAddonAvailable || body.interval !== 'month'))
+      throw new Stop(400, 'addon_unavailable', 'Ironcrest Unlimited Employees is only available with eligible monthly Business checkout.');
     const price = setup.catalog.prices[body.interval];
 
     let state = await checkoutRpc(env, setup.mode, user.id, 'status');
@@ -212,7 +223,7 @@ export function createBusinessApi(options = {}) {
       throw new Stop(...DATABASE_ERRORS.get('Invalid company name'));
 
     // Verify the Stripe account and price before creating anything.
-    await verifyCatalog(setup,[body.interval]);
+    await verifyCatalog(setup,[body.interval],unlimitedEmployees);
 
     if (!state.hasCompany) state = await checkoutRpc(env, setup.mode, user.id, 'prepare', { companyName });
     if (!UUID.test(state.organizationId || '')) throw Error('Company not prepared');
@@ -236,7 +247,8 @@ export function createBusinessApi(options = {}) {
       throw new Stop(409, 'existing_subscription', 'A Business subscription already exists for this account. If you just paid, give it a minute and refresh.');
     if (existing.data.length) throw new Stop(...REACTIVATION);
 
-    let attempt = await attemptRpc(env,setup,user,'reserve',{interval:body.interval,origin});
+    const selection = {interval:body.interval,origin,...(unlimitedEmployees?{unlimitedEmployees}: {})};
+    let attempt = await attemptRpc(env,setup,user,'reserve',selection);
     if (attempt.customerId !== customerId || attempt.organizationId !== state.organizationId) throw Error('Checkout mapping mismatch');
     let session;
     if (attempt.sessionId) {
@@ -244,17 +256,19 @@ export function createBusinessApi(options = {}) {
       if (session.id !== attempt.sessionId || session.customer !== customerId || session.mode !== 'subscription'
         || session.livemode !== (setup.mode === 'live')) throw Error('Invalid checkout receipt');
       if (session.status === 'expired') {
-        attempt = await attemptRpc(env,setup,user,'expired',{attemptId:attempt.attemptId,sessionId:attempt.sessionId,interval:body.interval,origin});
+        attempt = await attemptRpc(env,setup,user,'expired',{attemptId:attempt.attemptId,sessionId:attempt.sessionId,...selection});
         session = null;
       } else if (session.status !== 'open') throw new Stop(409,'payment_pending','Checkout has already completed. Refresh billing status before trying again.');
     }
-    if (attempt.interval !== body.interval) throw new Stop(409,'checkout_in_progress','A checkout for the other billing interval is already open. Complete or let that checkout expire before changing plans.');
+    if (attempt.interval !== body.interval || (attempt.unlimitedEmployees === true) !== unlimitedEmployees)
+      throw new Stop(409,'checkout_in_progress','A checkout with a different billing selection is already open. Complete it or let it expire before changing your selection.');
     // Persisted parameters and a single reservation survive retries, clock changes,
     // monthly/annual races and uncertain Stripe responses across Worker instances.
     if (!session && attempt.expiresAt < Math.floor(now()/1000)+1800)
       throw new Stop(409,'checkout_review','A previous checkout needs review before another payment can be started. Please contact support.');
     if (!session) session = await stripe(setup, '/checkout/sessions', {
       mode: 'subscription', customer: customerId, 'line_items[0][price]': price.id, 'line_items[0][quantity]': '1',
+      ...(unlimitedEmployees ? {'line_items[1][price]': setup.catalog.unlimited.id, 'line_items[1][quantity]': '1'} : {}),
       client_reference_id: user.id, 'metadata[ironcrest_organization_id]': state.organizationId,
       'subscription_data[metadata][ironcrest_organization_id]': state.organizationId,
       success_url: attempt.origin + '/?business=success', cancel_url: attempt.origin + '/?business=cancelled',
@@ -285,7 +299,7 @@ export function createBusinessApi(options = {}) {
     const url = new URL(request.url), origin = request.headers.get('Origin') || '';
     const setup = settings(env);
     if (url.pathname === '/health' && request.method === 'GET')
-      return reply({ ok: true, service: 'profitharbor-business-api', configured: Boolean(setup), mode: setup?.mode || 'unconfigured', checkoutOpen: Boolean(setup?.open) }, 200, origin);
+      return reply({ ok: true, service: 'profitharbor-business-api', configured: Boolean(setup), mode: setup?.mode || 'unconfigured', checkoutOpen: Boolean(setup?.open), unlimitedAddonAvailable: Boolean(setup?.unlimitedAddonAvailable) }, 200, origin);
     const routes = { '/api/business/status': 'GET', '/api/business/checkout': 'POST', '/api/business/portal': 'POST' };
     if (!(url.pathname in routes)) return reply({ error: 'Not found' }, 404, origin);
     if (!origins.has(origin)) return reply({ error: 'Origin not allowed' }, 403);

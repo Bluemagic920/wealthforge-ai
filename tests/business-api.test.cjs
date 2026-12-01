@@ -14,9 +14,9 @@ async function fixture(overrides={}){
   if(url.pathname==='/rest/v1/ph_subscriptions_live')return json(f.pro);
   if(url.pathname==='/rest/v1/rpc/ironcrest_business_checkout_attempt'){
    const p=JSON.parse(body),d=p.p_data;
-   if(p.p_operation==='reserve'&&!f.attempt)f.attempt={attemptId:ORG,interval:d.interval,origin:d.origin,expiresAt:NOW/1000+3600,sessionId:null,customerId:f.state.customerId,organizationId:ORG};
+   if(p.p_operation==='reserve'&&!f.attempt)f.attempt={attemptId:ORG,interval:d.interval,unlimitedEmployees:d.unlimitedEmployees===true,origin:d.origin,expiresAt:NOW/1000+3600,sessionId:null,customerId:f.state.customerId,organizationId:ORG};
    if(p.p_operation==='record')f.attempt.sessionId=d.sessionId;
-   if(p.p_operation==='expired')f.attempt={...f.attempt,attemptId:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',sessionId:null,interval:d.interval,origin:d.origin};
+   if(p.p_operation==='expired')f.attempt={...f.attempt,attemptId:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',sessionId:null,interval:d.interval,unlimitedEmployees:d.unlimitedEmployees===true,origin:d.origin};
    return json(f.attempt);
   }
   if(url.pathname==='/rest/v1/rpc/ironcrest_business_checkout'){
@@ -30,7 +30,8 @@ async function fixture(overrides={}){
    assert.equal(init.headers.Authorization,'Bearer '+f.env.BUSINESS_STRIPE_KEY);
    const live=f.env.BUSINESS_STRIPE_MODE==='live',params=new URLSearchParams(body);
    if(url.pathname==='/v1/account')return json({id:f.account});
-   if(url.pathname.startsWith('/v1/prices/')){const id=url.pathname.split('/').pop(),year=/YO1J|Z2AJ/.test(id);return json({id,livemode:live,active:true,currency:'usd',unit_amount:year?132590:f.priceAmount,recurring:{interval:year?'year':'month',interval_count:1}});}
+   if(url.pathname==='/v1/prices/price_1Uhu4dAJcPWZlA8sWGvU9FLl')return json({id:'price_1Uhu4dAJcPWZlA8sWGvU9FLl',product:'prod_VjMoS48UFHbqyF',livemode:false,active:true,currency:'usd',unit_amount:4999,recurring:{interval:'month',interval_count:1}});
+   if(url.pathname.startsWith('/v1/prices/')){const id=url.pathname.split('/').pop(),year=/YO1J|Z2AJ/.test(id);return json({id,livemode:live,active:true,currency:'usd',...(id==='price_1UXkBDAQCOww3CbZpXEDYoHB'?{product:'prod_VYrvpTTliKAmnn'}:{}),unit_amount:year?132590:id==='price_1UXkBDAQCOww3CbZpXEDYoHB'?(f.addonAmount??4999):f.priceAmount,recurring:{interval:year?'year':'month',interval_count:1}});}
    if(url.pathname==='/v1/customers')return json({id:'cus_New1',livemode:live});
    if(url.pathname==='/v1/subscriptions')return json({data:f.subscriptions,has_more:false});
    if(url.pathname==='/v1/checkout/sessions') { f.session={id:'cs_1',livemode:live,status:'open',expires_at:Number(params.get('expires_at')),mode:'subscription',customer:params.get('customer'),url:f.sessionUrl||'https://checkout.stripe.com/c/pay/cs_1'}; return json(f.session); }
@@ -60,6 +61,25 @@ test('new owner: company is created, customer mapped, and a Business checkout se
  assert.equal(call.headers['Idempotency-Key'],'ironcrest-business-checkout:live:'+ORG);
  const again=await buy(f);assert.equal(again.status,200);assert.equal(f.sessions().length,1,'retry retrieves the existing session');
  assert.equal(f.calls.filter(c=>c.url.pathname==='/v1/customers').length,1,'mapped customer is reused');
+});
+test('monthly Business can include one unlimited add-on and retries preserve the selection',async()=>{
+ const f=await fixture();const body={interval:'month',companyName:'Riley Roofing',unlimitedEmployees:true};
+ assert.equal((await buy(f,body)).status,400);
+ f.env.ENABLE_BUSINESS_UNLIMITED_ADDON='true';
+ assert.equal((await buy(f,{...body,interval:'year'})).status,400);
+ f.addonAmount=100;
+ assert.equal((await buy(f,body)).status,503);
+ assert.equal(f.sessions().length,0);
+ f.addonAmount=4999;
+ assert.equal((await buy(f,body)).status,200);
+ const first=f.sessions()[0],p=new URLSearchParams(first.body);
+ assert.equal(p.get('line_items[1][price]'),'price_1UXkBDAQCOww3CbZpXEDYoHB');
+ assert.equal(p.get('line_items[1][quantity]'),'1');
+ assert.equal((await buy(f)).status,409);
+ f.attempt.sessionId=null;
+ assert.equal((await buy(f,body)).status,200);
+ assert.equal(f.sessions()[1].body,first.body);
+ assert.equal(f.sessions()[1].headers['Idempotency-Key'],first.headers['Idempotency-Key']);
 });
 test('annual billing uses the annual price',async()=>{const f=await fixture();assert.equal((await buy(f,{interval:'year',companyName:'A'})).status,200);assert.equal(new URLSearchParams(f.sessions()[0].body).get('line_items[0][price]'),'price_1UYO1JAQCOww3CbZAMWwOC7N');});
 
@@ -97,6 +117,14 @@ test('test mode uses sandbox prices and never the live catalog',async()=>{
  const s=await(await f.req('/api/business/status')).json();assert.equal(s.mode,'test');
  f.state.subscriptionActive=true;f.state.subscriptionStatus='active';const paid=await(await f.req('/api/business/status')).json();
  assert.deepEqual([paid.active,paid.workspaceAccess],[true,false],'a test payment never reports live workspace access');
+});
+test('Business with Unlimited Employees uses the sandbox add-on price in test mode',async()=>{
+ const f=await fixture({account:'acct_1UWd69AJcPWZlA8s'});
+ Object.assign(f.env,{BUSINESS_STRIPE_MODE:'test',BUSINESS_STRIPE_KEY:'sk_test_abc123',ENABLE_BUSINESS_UNLIMITED_ADDON:'true'});
+ assert.equal((await buy(f,{interval:'month',companyName:'Test Company',unlimitedEmployees:true})).status,200);
+ const price=new URLSearchParams(f.sessions()[0].body).get('line_items[1][price]');
+ assert.equal(price,'price_1Uhu4dAJcPWZlA8sWGvU9FLl');
+ assert.ok(!f.stripeCalls().some(c=>c.url.pathname.includes('price_1UXkBD')));
 });
 test('closed, misconfigured or mismatched setups take no payment',async()=>{
  for(const change of [e=>{e.ENABLE_BUSINESS_CHECKOUT='false';},e=>{delete e.BUSINESS_STRIPE_MODE;},e=>{e.BUSINESS_STRIPE_KEY='sk_test_abc123';},e=>{delete e.SUPABASE_SERVICE_ROLE_KEY;}]){

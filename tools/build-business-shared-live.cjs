@@ -3,7 +3,7 @@ const {build:proBuild}=require('./build-business-pro-access.cjs');
 const root=path.join(__dirname,'..');
 function moduleFactory(file,name,{imports=false}={}){
  let s=fs.readFileSync(path.join(root,file),'utf8').replace(/\r\n/g,'\n');
- if(file.endsWith('business-webhook-vendored.mjs')&&crypto.createHash('sha256').update(s).digest('hex')!=='279413a7f698173871f2fc83f2b14738eac33984ee6fb2cdf75672f314015ef2')throw Error('Reviewed webhook bundle changed');
+ if(file.endsWith('business-webhook-vendored.mjs')&&crypto.createHash('sha256').update(s).digest('hex')!=='3127fd3bc9754cf0f21359e933d6c61e7fd11d86be055f45bbc785c529022f62')throw Error('Reviewed webhook bundle changed');
  if(imports)s=s.replace(/^import .*;\n/gm,'');
  s=s.replace(/^export default [^\n]*;\n?/gm,'').replace(/^export (?=(?:async )?function|const )/gm,'');
  if(/^import |^export /m.test(s))throw Error('Unexpected module syntax: '+file);

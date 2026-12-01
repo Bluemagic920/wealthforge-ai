@@ -7,6 +7,17 @@
   const panel=$('phBusinessPanel'),status=$('phBusinessStatus'),form=$('phBusinessForm'),company=$('phBusinessCompany'),
     companyRow=$('phBusinessCompanyRow'),buy=$('phBusinessBuy'),actions=$('phBusinessActions'),open=$('phBusinessOpen'),manage=$('phBusinessManage');
   if(!panel||!status||!form||!company||!companyRow||!buy||!actions||!open||!manage)return;
+  const addon=$('phBusinessAddon'),addonRow=$('phBusinessAddonRow'),addonAvailability=$('phPublicAddonAvailability');
+  const monthly=()=>document.querySelector('input[name="phBusinessInterval"]:checked')?.value!=='year';
+  function renderAddon(){
+    if(!addon||!addonRow)return;
+    const show=!form.hidden&&state?.unlimitedAddonAvailable===true&&monthly();
+    addonRow.hidden=!show;addon.disabled=!show;
+    if(!show)addon.checked=false;
+  }
+  function publicAddon(available){
+    if(addonAvailability)addonAvailability.textContent=available?'Optional with monthly Business checkout.':'Coming soon.';
+  }
   let seq=0,state=null,stateToken=null,busy=false,launched=false,notice='',authSubscribed=false;
   window.phVerifiedBusiness=false;
   const money=cents=>'$'+(cents/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -35,7 +46,7 @@
   function render(){
     window.phVerifiedBusiness=Boolean(state?.active&&state.mode==='live')||Boolean(state?.lifetime);
     form.hidden=true;actions.hidden=true;open.hidden=true;manage.hidden=true;
-    if(!state){panel.hidden=true;return;}
+    if(!state){panel.hidden=true;renderAddon();return;}
     const test=state.mode==='test'?'TEST MODE — no real payment is taken and the live workspace is not unlocked. ':'';
     const prices=money(state.prices.month)+' a month or '+money(state.prices.year)+' a year';
     let text='',show=true;
@@ -55,6 +66,7 @@
       $('phBusinessMonthLabel').textContent='Monthly — '+money(state.prices.month);$('phBusinessYearLabel').textContent='Annual — '+money(state.prices.year);
     }
     else show=false;
+    renderAddon();
     panel.hidden=!show;status.textContent=test+(notice?notice+' ':'')+text;
   }
   async function check(){
@@ -69,12 +81,14 @@
         const health=await call('/health','GET');
         if(current!==seq)return;
         if(health.ok&&health.result.configured===true&&health.result.checkoutOpen===true&&health.result.mode==='live')launch();
+        publicAddon(health.ok&&health.result.mode==='live'&&health.result.unlimitedAddonAvailable===true);
         state=null;render();return;
       }
       const r=await call('/api/business/status','GET',token);
       if(current!==seq||token!==await sessionToken())return;
       if(!r.ok||r.result.available!==true||!r.result.prices){state=null;render();return;}
       state=r.result;stateToken=token;
+      publicAddon(state.mode==='live'&&state.unlimitedAddonAvailable===true);
       if(!busy){buy.disabled=false;manage.disabled=false;}
       if(state.mode==='live'&&(state.checkoutOpen||state.active)||state.lifetime)launch();
       render();
@@ -95,13 +109,14 @@
     }catch(e){status.textContent=e?.message||'Billing is unavailable right now. Refresh billing status before trying again.';}
     finally{busy=false;/* A fresh status check is required before another attempt. */}
   }
+  form.addEventListener('change',renderAddon);
   form.addEventListener('submit',event=>{
     event.preventDefault?.();
     if(!state?.checkoutOpen||buy.disabled)return;
     const name=company.value.trim();
     if(!state.hasCompany&&(name.length<1||name.length>120)){status.textContent='Enter your company name (up to 120 characters).';company.focus();return;}
     const interval=document.querySelector('input[name="phBusinessInterval"]:checked')?.value==='year'?'year':'month';
-    redirect('/api/business/checkout',{interval,...(state.hasCompany?{}:{companyName:name})},'checkout.stripe.com');
+    redirect('/api/business/checkout',{interval,...(state.hasCompany?{}:{companyName:name}),...(interval==='month'&&addon?.checked&&!addon.disabled&&state.unlimitedAddonAvailable===true?{unlimitedEmployees:true}:{})},'checkout.stripe.com');
   });
   manage.addEventListener('click',()=>{if(!manage.disabled)redirect('/api/business/portal',{},'billing.stripe.com');});
   const showAccount=()=>{document.querySelector('[data-ph-target="cloud"]')?.click();};
