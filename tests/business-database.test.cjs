@@ -61,8 +61,11 @@ test('Business checkout onboarding and live entitlement bridge',async t=>{
   const attempt=(op,data={},role='service_role',ok=true)=>sql(`select public.ironcrest_business_checkout_attempt('live','${U.buyer}','${op}','${JSON.stringify(data).replaceAll("'","''")}'::jsonb);`,role,ok);
   const reserve={interval:'month',origin:'https://profitharborai.com'};
   const a=JSON.parse(attempt('reserve',reserve).stdout);
-  const a2=JSON.parse(attempt('reserve',{...reserve,interval:'year'}).stdout);
-  assert.equal(a.attemptId,a2.attemptId,'monthly and annual share one durable reservation');assert.equal(a2.interval,'month');
+  assert.equal(a.unlimitedEmployees,false,'pre-existing Business checkout defaults to no add-on');
+  assert.notEqual(attempt('reserve',{...reserve,interval:'year',unlimitedEmployees:true},'service_role',false).status,0);
+  const a2=JSON.parse(attempt('reserve',{...reserve,unlimitedEmployees:true}).stdout);
+  assert.equal(a2.unlimitedEmployees,false,'a retry cannot change the existing selection');
+  assert.equal(a.attemptId,a2.attemptId,'base and add-on checkout share one durable reservation');assert.equal(a2.interval,'month');
   for(const role of ['anon','authenticated']){
    assert.notEqual(attempt('reserve',reserve,role,false).status,0);
    assert.notEqual(sql('select * from public.ironcrest_business_checkout_attempts;',role,false).status,0);
@@ -71,8 +74,9 @@ test('Business checkout onboarding and live entitlement bridge',async t=>{
   attempt('record',{attemptId:a.attemptId,sessionId:'cs_test_One'});
   assert.notEqual(attempt('record',{attemptId:a.attemptId,sessionId:'cs_test_Other'},'service_role',false).status,0);
   assert.notEqual(attempt('expired',{attemptId:a.attemptId,sessionId:'cs_test_Other',...reserve},'service_role',false).status,0);
-  const renewed=JSON.parse(attempt('expired',{attemptId:a.attemptId,sessionId:'cs_test_One',...reserve,interval:'year'}).stdout);
-  assert.notEqual(renewed.attemptId,a.attemptId);assert.equal(renewed.interval,'year');assert.equal(renewed.sessionId,null);
+  const renewed=JSON.parse(attempt('expired',{attemptId:a.attemptId,sessionId:'cs_test_One',...reserve,unlimitedEmployees:true}).stdout);
+  assert.equal(renewed.unlimitedEmployees,true,'verified expiry permits a new selection');
+  assert.notEqual(renewed.attemptId,a.attemptId);assert.equal(renewed.interval,'month');assert.equal(renewed.sessionId,null);
   sql(`update public.ironcrest_billing_customers set review_required=true where customer_id='cus_Live1';`,null);
   assert.notEqual(attempt('reserve',reserve,'service_role',false).status,0,'risk hold blocks a reservation');
   sql(`update public.ironcrest_billing_customers set review_required=false where customer_id='cus_Live1';`,null);
@@ -97,6 +101,9 @@ test('Business checkout onboarding and live entitlement bridge',async t=>{
   snap('live','cus_Live1','business',true,'active','30 days',20);
   assert.equal(entitlement(org),'{"business_active":true,"unlimited_employees":false,"employee_limit":20,"entitlement_status":"BUSINESS_20"}');
   s=call(U.buyer,'status');assert.deepEqual([s.subscriptionActive,s.subscriptionStatus,s.employeeLimit],[true,'active',20]);
+  snap('live','cus_Live1','business',true,'active','30 days',20,true);
+  assert.equal(entitlement(org),'{"business_active":true,"unlimited_employees":true,"employee_limit":null,"entitlement_status":"BUSINESS_UNLIMITED"}');
+  snap('live','cus_Live1','business',true,'active','30 days',20);
   snap('live','cus_Live1','unlimited_employees',false,'active','30 days',0,true);
   assert.equal(entitlement(org),'{"business_active":true,"unlimited_employees":true,"employee_limit":null,"entitlement_status":"BUSINESS_UNLIMITED"}');
   sql(`delete from public.ironcrest_billing_snapshots where subscription_type='unlimited_employees';update public.ironcrest_billing_customers set review_required=true where customer_id='cus_Live1';`,null);
