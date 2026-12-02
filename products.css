@@ -7,3 +7,6 @@
 
 /* Keep the complete CareFlow artwork within its logo panel. */
 .healthcare-card .product-logo img[alt^="CareFlow"]{width:100%;height:166px;max-width:100%;object-fit:contain;object-position:center}
+
+/* Bolt by Zeus One promotion */
+.bolt-promo{display:grid;grid-template-columns:auto 1fr auto;gap:28px;align-items:center;margin:0 0 56px;padding:28px 32px;background:linear-gradient(140deg,#1d2f52,#0b1b3a);border:1px solid #ffd21f;border-radius:18px}.bolt-promo img{width:120px;height:120px}.bolt-promo h2{margin:6px 0 10px}.bolt-promo p{color:#c6d4de;margin:0 0 8px;max-width:640px}.bolt-promo .price{color:#ffd21f;font-weight:600}.bolt-promo .eyebrow{color:#ffd21f}.bolt-promo .button{background:#ffd21f;border-color:#ffd21f;color:#0b1b3a}.bolt-promo .button:hover{background:#ffe066}@media(max-width:700px){.bolt-promo{grid-template-columns:1fr;padding:24px}.bolt-promo img{width:90px;height:90px}}
