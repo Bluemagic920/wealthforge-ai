@@ -209,12 +209,62 @@ window.BOLT = (() => {
     return { doc: () => ({ collection: col }) };
   }
 
+  // ---- Buffer, through the customer's own Buffer API key ----
+  const BQ = {
+    account: `query { account { timezone organizations { id name limits { scheduledPosts } } } }`,
+    channels: `query($input: ChannelsInput!) { channels(input: $input) { id name displayName service type isDisconnected } }`,
+    create: `mutation($input: CreatePostInput!) { createPost(input: $input) { __typename ... on PostActionSuccess { post { id } } ... on MutationError { message } } }`,
+    del: `mutation($input: DeletePostInput!) { deletePost(input: $input) { __typename } }`,
+    posts: `query($input: PostsInput!, $first: Int) { posts(input: $input, first: $first) { edges { node { id text dueAt assets { type source thumbnail } } } } }`
+  };
+  const gql = async (query, variables) => {
+    try { return await api({ action: 'buffer', query, variables }); }
+    catch (e) { throw { code: e.code, friendly: e.code === 'buffer_missing' ? 'Connect Buffer first: click Settings at the top and paste your Buffer API key.' : (e.message || 'Buffer error') }; }
+  };
+  function offsetNow() { const m = -new Date().getTimezoneOffset(); const a = Math.abs(m); return (m >= 0 ? '+' : '-') + String(Math.floor(a / 60)).padStart(2, '0') + ':' + String(a % 60).padStart(2, '0'); }
+  async function bufferTool(server, tool, args = {}) {
+    if (server !== 'Buffer') throw { code: 'web', friendly: 'Not available on the website.' };
+    if (tool === 'get_account') { const d = await gql(BQ.account); return { payload: { ...d.account, currentTime: new Date().toISOString().slice(0, 19) + offsetNow() } }; }
+    if (tool === 'list_channels') { const d = await gql(BQ.channels, { input: { organizationId: args.organizationId } }); return { payload: (d.channels || []).filter(c => !c.isDisconnected) }; }
+    if (tool === 'create_post') { const d = await gql(BQ.create, { input: args }); const r = d.createPost || {}; if (r.message) throw { code: 'tool_error', friendly: 'Buffer: ' + r.message }; return { payload: { post: r.post } }; }
+    if (tool === 'delete_post') { await gql(BQ.del, { input: { id: args.postId } }); return { payload: { ok: true } }; }
+    if (tool === 'list_posts') {
+      const input = { organizationId: args.organizationId, filter: { channelIds: args.channelIds, status: args.status }, sort: args.sort };
+      const d = await gql(BQ.posts, { input, first: args.first || 50 }); return { payload: d.posts };
+    }
+    throw { code: 'web', friendly: 'Not available on the website.' };
+  }
+
+  // ---- Settings (Buffer key) ----
+  function openSettings() {
+    let m = document.getElementById('setModal');
+    if (!m) {
+      m = document.createElement('div'); m.id = 'setModal'; m.className = 'gate';
+      m.innerHTML = `<form class="box"><h1 style="font-size:26px">Settings</h1>
+        <p class="muted" style="margin:0">Bolt posts to your social accounts through Buffer.</p>
+        <ol style="margin:0;padding-left:20px;display:grid;gap:4px"><li>Open <a href="https://publish.buffer.com/settings/api" target="_blank" rel="noopener">Buffer → Settings → API</a></li><li>Create a key named <b>Bolt</b> and copy it</li><li>Paste it below and save</li></ol>
+        <label>Buffer API key<input type="password" id="bufKeyIn" autocomplete="off" placeholder="Paste your Buffer API key"></label>
+        <button class="go" type="submit">Save</button><div class="msg" id="setMsg" role="status"></div>
+        <div class="links"><a href="#" id="setClose">Close</a><a href="#" id="setRemove">Remove key</a></div></form>`;
+      document.body.appendChild(m);
+      const msg = m.querySelector('#setMsg'), go = m.querySelector('.go');
+      const save = async key => { go.disabled = true; msg.textContent = 'Checking with Buffer…';
+        try { await api({ action: 'set_buffer_key', key }); msg.textContent = key ? 'Connected to Buffer.' : 'Key removed.'; if (me) me.buffer = !!key; setTimeout(() => { m.hidden = true; if (key) location.reload(); }, 900); }
+        catch (e) { msg.textContent = e.message || 'Could not save.'; } finally { go.disabled = false; } };
+      m.querySelector('form').onsubmit = e => { e.preventDefault(); const k = m.querySelector('#bufKeyIn').value.trim(); if (!k) { msg.textContent = 'Paste your key first.'; return; } save(k); };
+      m.querySelector('#setClose').onclick = e => { e.preventDefault(); m.hidden = true; };
+      m.querySelector('#setRemove').onclick = e => { e.preventDefault(); save(''); };
+    }
+    m.querySelector('#setMsg').textContent = me && me.buffer ? 'Buffer is connected. Paste a new key to replace it.' : '';
+    m.hidden = false;
+  }
+
   const services = {
     db: () => makeDb(),
     user: () => ({ id: async () => session && session.user.id }),
     sample: () => ({ json: (prompt, opts = {}) => api({ action: 'ai', prompt, system: opts.system }, opts.signal) }),
     downloads: () => ({ save: async ({ filename, data }) => { const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } }),
-    mcp: () => ({ callTool: async (server) => { throw { code: 'web', friendly: server === 'Buffer' ? 'Posting from the website is being set up. Add your Buffer key in Settings once it is ready.' : 'Not available on the website.' }; } })
+    mcp: () => ({ callTool: bufferTool })
   };
   window.claude = { use: async n => { if (!services[n]) throw { code: 'unavailable' }; return services[n](); } };
 
@@ -267,9 +317,10 @@ window.BOLT = (() => {
     const hdr = document.querySelector('header.top');
     if (hdr && !document.getElementById('acct')) {
       const d = document.createElement('div'); d.className = 'acct'; d.id = 'acct';
-      d.innerHTML = `<span class="muted"></span><button type="button">Sign out</button>`;
+      d.innerHTML = `<span class="muted"></span><button type="button" id="setBtn">Settings</button><button type="button" id="outBtn">Sign out</button>`;
       d.querySelector('span').textContent = session.user.email;
-      d.querySelector('button').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+      d.querySelector('#setBtn').onclick = openSettings;
+      d.querySelector('#outBtn').onclick = async () => { await sb.auth.signOut(); location.reload(); };
       hdr.appendChild(d);
     }
     onReady && onReady(me);
@@ -286,7 +337,7 @@ window.BOLT = (() => {
     if (session) start(); else showGate('in');
   })();
 
-  return { api, sb, ready: f => { onReady = f; if (started) f(me); }, me: () => me };
+  return { api, sb, openSettings, ready: f => { onReady = f; if (started) f(me); }, me: () => me };
 })();
 </script>
 
