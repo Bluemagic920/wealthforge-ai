@@ -482,8 +482,8 @@ async function sendToBuffer(p,b){
   const saved=await sql(`select reader.save_media('${mid}', $img$${jpg}$img$) as r`);if(!saved||!saved.ok)throw {friendly:'Could not upload the image ('+(saved&&saved.error||'unknown')+').'};
   const text=[p.caption,(p.hashtags||[]).join(' ')].filter(Boolean).join('\n\n');
   const when=`${p.date}T${p.time||'10:00'}:00${BUF.offset}`;const future=new Date(when).getTime()>Date.now()+3*60000;
-  const input={channelId:ch,schedulingType:'automatic',text,assets:[{image:{url:saved.url,metadata:{altText:(p.graphic&&p.graphic.headline)||b.name}}}],mode:future?'customScheduled':'addToQueue'};
-  if(future)input.dueAt=when;
+  const input={channelId:ch,schedulingType:'automatic',text,assets:[{image:{url:saved.url,metadata:{altText:(p.graphic&&p.graphic.headline)||b.name}}}],mode:p.now?'shareNow':future?'customScheduled':'addToQueue'};
+  if(future&&!p.now)input.dueAt=when;
   if(svc.includes('facebook'))input.metadata={facebook:{type:'post'}};
   if(svc.includes('instagram'))input.metadata={instagram:{type:'post',shouldShareToFeed:true}};
   if(svc.includes('google'))input.metadata={google:{type:'whats_new',detailsWhatsNew:{button:'learn_more',link:b.url}}};
@@ -500,7 +500,7 @@ async function syncBuffer(manual,extra){
     for(const p of queue){if(free<=0)break;const b=S.brands.find(x=>x.id===p.brandId);if(!b)continue;if(!chanFor(b,p.platform)){noChan++;continue}
       try{toast(`Sending to Buffer… ${sent+1}`,60000);await sendToBuffer(p,b);sent++;free--}catch(e){errs.push(bufMsg(e));if(e&&['needs_reauth','server_not_connected','not_in_manifest'].includes(e.code))break}}
     const waiting=queue.length-sent-noChan-errs.length;
-    const parts=[];if(sent)parts.push(`${sent} post${sent>1?'s':''} scheduled in Buffer`);if(waiting>0)parts.push(`${waiting} waiting (Buffer’s free plan holds ${BUF.limit} at a time; open Bolt later to send more)`);if(noChan)parts.push(`${noChan} need a social account picked in Brands`);if(errs.length)parts.push(errs[0]);
+    const parts=[];if(sent===1&&extra&&queue[0]&&queue[0].id===extra.id){const d=new Date(`${extra.date}T${extra.time||'10:00'}`);parts.push(`Scheduled in Buffer for ${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} at ${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})} on ${extra.platform}`)}else if(sent)parts.push(`${sent} post${sent>1?'s':''} scheduled in Buffer`);if(waiting>0)parts.push(`${waiting} waiting (Buffer’s free plan holds ${BUF.limit} at a time; open Bolt later to send more)`);if(noChan)parts.push(`${noChan} need a social account picked in Brands`);if(errs.length)parts.push(errs[0]);
     if(parts.length||manual||extra)toast(parts.join(' · ')||'Nothing waiting to send.',7000);
   }catch(e){toast(bufMsg(e),7000)}finally{S.syncing=false}
 }
@@ -1079,12 +1079,12 @@ async function sendVideoToBuffer(p,b,v,platform){
   const svc=(BUF.channels.find(c=>c.id===ch)||{}).service||'';const url=await uploadVideo(v);
   const text=[p.caption,(p.hashtags||[]).join(' ')].filter(Boolean).join('\n\n');
   const when=`${p.date||ymd(new Date())}T${p.time||'10:00'}:00${BUF.offset}`;const future=new Date(when).getTime()>Date.now()+3*60000;
-  const input={channelId:ch,schedulingType:'automatic',text,assets:[{video:{url}}],mode:future?'customScheduled':'addToQueue'};if(future)input.dueAt=when;
+  const input={channelId:ch,schedulingType:'automatic',text,assets:[{video:{url}}],mode:p.now?'shareNow':future?'customScheduled':'addToQueue'};if(future&&!p.now)input.dueAt=when;
   if(svc.includes('facebook'))input.metadata={facebook:{type:'reel'}};
   if(svc.includes('instagram'))input.metadata={instagram:{type:'reel',shouldShareToFeed:true}};
   if(svc.includes('tiktok'))input.metadata={tiktok:{title:(v.script&&v.script.hook)||b.name}};
   if(svc.includes('youtube'))input.metadata={youtube:{type:'short',title:(v.script&&v.script.hook)||b.name}};
-  await K.mcp.callTool('Buffer','create_post',input,{cache:false});return {url,when:future?when:null};
+  await K.mcp.callTool('Buffer','create_post',input,{cache:false});return {url,when:future&&!p.now?when:null};
 }
 function openVideo(p,b){
   const box=document.createElement('div');box.className='gate';box.style.zIndex=60;
@@ -1099,10 +1099,11 @@ function openVideo(p,b){
     stage.innerHTML=`<video src="${url}" controls playsinline style="width:100%;max-height:60vh;border-radius:14px;background:#000"></video>
     <div class="row"><button class="go" id="vDl">Download video</button><button class="btn" id="vAgain">Make another version</button></div>
     <div class="row"><select id="vPl">${vplat.map(x=>`<option ${x===p.platform?'selected':''}>${x}</option>`).join('')}</select><button class="btn" id="vBuf">Send to Buffer</button></div>
-    <p class="small muted" style="margin:0">Send to Buffer schedules it for ${esc(p.date||'the next open slot')} ${esc(p.time||'')} as a Reel on the account you pick.</p>`;
+    <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="vNow"> Post it now instead of at the scheduled time</label>
+    <p class="small muted" style="margin:0">Send to Buffer schedules it for ${esc(p.date||'the next open slot')} at ${esc(p.time||'10:00')} (from the post’s “When to post”) as a Reel on the account you pick.</p>`;
     stage.querySelector('#vDl').onclick=()=>{const a=document.createElement('a');a.href=url;a.download=`${slug(b.name)}-${p.date||'video'}.${v.ext}`;document.body.appendChild(a);a.click();a.remove()};
     stage.querySelector('#vAgain').onclick=make;
-    stage.querySelector('#vBuf').onclick=async e=>{e.target.disabled=true;msg.textContent='Uploading and sending to Buffer…';try{const r=await sendVideoToBuffer(p,b,v,stage.querySelector('#vPl').value);msg.textContent=r.when?'Scheduled in Buffer.':'Added to your Buffer queue.'}catch(x){msg.textContent=x.friendly||x.message||'Could not send.';e.target.disabled=false}};
+    stage.querySelector('#vBuf').onclick=async e=>{e.target.disabled=true;msg.textContent='Uploading and sending to Buffer…';const pl=stage.querySelector('#vPl').value;try{const r=await sendVideoToBuffer({...p,now:stage.querySelector('#vNow').checked},b,v,pl);const d=r.when?new Date(r.when):null;msg.textContent=d?`Scheduled in Buffer as a ${pl} Reel for ${d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})} at ${d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}.`:`Sent to ${pl} now.`;toast(msg.textContent,7000);if(p.id)try{await put('posts',{...p,videoUrl:r.url,videoSent:Date.now()})}catch{}}catch(x){msg.textContent=x.friendly||x.message||'Could not send.';e.target.disabled=false}};
   };
   box.querySelector('#vMake').onclick=make;
 }
@@ -1115,10 +1116,10 @@ function openPost(p,onDesign){
   <div class="row"><button class="btn sm" id="tplBtn">Try another layout</button>${imgs.length?'<button class="btn sm" id="phBtn">Try another photo</button>':''}<button class="btn sm" id="dlBtn">Download image</button><button class="btn sm go" id="vidBtn">Make a video (Reels/TikTok)</button></div>
   <label>Headline on image<input id="gh" value="${esc(g.headline)}"></label><label>Smaller text<input id="gs" value="${esc(g.sub)}"></label><label>Button text<input id="gc" value="${esc(g.cta)}"></label></div>
   <div style="display:grid;gap:12px;align-content:start"><div class="row" style="justify-content:space-between"><h2>${esc(p.platform||'Post')}</h2><button class="btn sm" id="closeBtn">Close</button></div>
-  ${saved?`<div class="f2"><label>Date<input type="date" id="pd" value="${esc(p.date||'')}"></label><label>Time<input type="time" id="pt" value="${esc(p.time||'10:00')}"></label></div><label>Platform<select id="pp">${PLATFORMS.map(x=>`<option ${x===p.platform?'selected':''}>${x}</option>`).join('')}</select></label>`:''}
+  ${saved?`<div class="card" style="padding:12px;display:grid;gap:8px;border:2px solid var(--line)"><b>When to post</b><div class="f2"><label>Date<input type="date" id="pd" min="${ymd(new Date())}" value="${esc(p.date||'')}"></label><label>Time<input type="time" id="pt" value="${esc(p.time||'10:00')}"></label></div><span class="small muted">Your local time. Approve schedules it for this date and time, or tap Post now to publish right away.</span></div><label>Platform<select id="pp">${PLATFORMS.map(x=>`<option ${x===p.platform?'selected':''}>${x}</option>`).join('')}</select></label>`:''}
   <label>Caption<textarea id="pc" rows="9">${esc(p.caption)}</textarea></label><label>Hashtags<input id="ph" value="${esc((p.hashtags||[]).join(' '))}"></label>
   ${saved?`<p style="margin:0">Status: <b class="${p.status==='draft'?'warn':'okc'}">${{draft:'Needs your OK',approved:'Approved, waiting to send',scheduled:p.date<ymd(new Date())?'Posted by Buffer':'Scheduled in Buffer'}[p.status]||esc(p.status)}</b></p>`:''}
-  <div class="row">${saved?(p.status==='scheduled'?'<button class="btn go" id="resBtn">Update in Buffer</button><button class="btn" id="unBtn">Pull it back</button>':`<button class="btn go" id="apBtn">${p.status==='approved'?'Save':'Approve'}</button>${p.status==='approved'?'<button class="btn" id="unBtn">Hold it</button>':''}`):'<button class="btn go" id="useBtn">Use this design</button>'}<button class="btn" id="cpBtn">Copy caption</button>${saved?'<button class="btn" id="rmBtn">Delete</button>':''}</div></div>`;
+  <div class="row">${saved?(p.status==='scheduled'?'<button class="btn go" id="resBtn">Update in Buffer</button><button class="btn" id="unBtn">Pull it back</button>':`<button class="btn go" id="apBtn">${p.status==='approved'?'Save':'Approve & schedule'}</button><button class="btn" id="nowBtn">Post now</button>${p.status==='approved'?'<button class="btn" id="unBtn">Hold it</button>':''}`):'<button class="btn go" id="useBtn">Use this design</button>'}<button class="btn" id="cpBtn">Copy caption</button>${saved?'<button class="btn" id="rmBtn">Delete</button>':''}</div></div>`;
   $('#modal').classList.add('open');const cv=$('#pv');const redraw=()=>paint(cv,b,g,size);redraw();
   sheet.querySelectorAll('[data-sz]').forEach(x=>x.onclick=()=>{size=x.dataset.sz;sheet.querySelectorAll('[data-sz]').forEach(y=>y.classList.toggle('on',y===x));redraw()});
   $('#tplBtn').onclick=()=>{const opts=TEMPLATES.filter(t=>g.imageId||!['photo','split','asis'].includes(t));g.template=opts[(opts.indexOf(g.template)+1)%opts.length];redraw()};
@@ -1131,7 +1132,8 @@ function openPost(p,onDesign){
   const collect=()=>({...p,caption:$('#pc').value,hashtags:$('#ph').value.split(/\s+/).filter(Boolean),graphic:g,...(saved?{date:$('#pd').value,time:$('#pt').value,platform:$('#pp').value}:{})});
   $('#vidBtn').onclick=()=>openVideo({...collect(),graphic:g},b);
   $('#useBtn')&&($('#useBtn').onclick=()=>{onDesign&&onDesign(g);close()});
-  $('#apBtn')&&($('#apBtn').onclick=async()=>{const np={...collect(),status:'approved'};await put('posts',np);toast('Approved. Sending to Buffer…');close();syncBuffer(false,np)});
+  $('#nowBtn')&&($('#nowBtn').onclick=async e=>{e.target.disabled=true;const d=new Date();const np={...collect(),status:'approved',date:ymd(d),time:String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'),now:true};try{await put('posts',np);toast('Posting now…',60000);await sendToBuffer(np,b);toast(`Sent to ${np.platform} now. It will appear in a minute or two.`,7000);close()}catch(x){toast(bufMsg(x),8000);e.target.disabled=false}});
+  $('#apBtn')&&($('#apBtn').onclick=async()=>{const c0=collect();if(c0.date&&new Date(`${c0.date}T${c0.time||'10:00'}`).getTime()<Date.now()+2*60000){toast('That time has already passed. Pick a later time, or tap Post now.',7000);return}const np={...c0,status:'approved'};await put('posts',np);toast('Approved. Sending to Buffer…');close();syncBuffer(false,np)});
   $('#unBtn')&&($('#unBtn').onclick=async e=>{e.target.disabled=true;try{await unsend(p);await put('posts',{...collect(),status:'draft',bufferId:''});toast('On hold');close()}catch(x){toast(bufMsg(x));e.target.disabled=false}});
   $('#resBtn')&&($('#resBtn').onclick=async e=>{e.target.disabled=true;try{await unsend(p);await put('posts',{...collect(),status:'approved',bufferId:''});close();syncBuffer(true)}catch(x){toast(bufMsg(x));e.target.disabled=false}});
   $('#rmBtn')&&($('#rmBtn').onclick=async e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent=p.status==='scheduled'?'Tap again: also removes it from Buffer':'Tap again to delete';return}try{if(p.status==='scheduled')await unsend(p);await del('posts',p.id);close()}catch(x){toast(bufMsg(x))}});
