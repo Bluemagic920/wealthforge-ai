@@ -149,8 +149,7 @@ window.BOLT = (() => {
   let session = null, me = null;
 
   async function api(body, signal) {
-    const { data } = await sb.auth.getSession();
-    const tok = data.session && data.session.access_token;
+    const tok = session && session.access_token;
     if (!tok) throw { code: 'session_expired', message: 'Please sign in again.' };
     const r = await fetch(URL_ + '/functions/v1/bolt-api', {
       method: 'POST', signal,
@@ -277,8 +276,9 @@ window.BOLT = (() => {
 
   sb.auth.onAuthStateChange((ev, s) => {
     session = s;
-    if (ev === 'PASSWORD_RECOVERY') { showGate('newpass'); return; }
-    if (s && !started && mode !== 'newpass') start();
+    if (ev === 'PASSWORD_RECOVERY') { setTimeout(() => showGate('newpass'), 0); return; }
+    // run outside the auth callback (calling Supabase inside it can freeze sign-in)
+    if (s && !started && mode !== 'newpass') setTimeout(start, 0);
   });
   (async () => {
     const { data } = await sb.auth.getSession(); session = data.session;
