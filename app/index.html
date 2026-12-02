@@ -119,6 +119,7 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <style>
 .gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px;overflow:auto}
+.gate[hidden],.gate [hidden]{display:none!important}
 .gate .box{background:var(--card);border-radius:22px;padding:28px;width:min(420px,100%);display:grid;gap:14px;box-shadow:0 10px 40px #0002}
 .gate h1{font-size:30px}.gate label{display:grid;gap:6px;font-weight:600}
 .gate input{font:inherit;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
