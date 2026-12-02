@@ -120,6 +120,7 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
 <style>
 .gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px;overflow:auto}
 .gate[hidden],.gate [hidden]{display:none!important}
+.plgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.pl{border:2px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:10px;align-content:start}.pl ul{margin:0;padding-left:18px;display:grid;gap:4px}
 .gate .box{background:var(--card);border-radius:22px;padding:28px;width:min(420px,100%);display:grid;gap:14px;box-shadow:0 10px 40px #0002}
 .gate h1{font-size:30px}.gate label{display:grid;gap:6px;font-weight:600}
 .gate input{font:inherit;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -323,7 +324,49 @@ window.BOLT = (() => {
       d.querySelector('#outBtn').onclick = async () => { await sb.auth.signOut(); location.reload(); };
       hdr.appendChild(d);
     }
+    // returning from Stripe checkout
+    const qs = new URLSearchParams(location.search), ck = qs.get('checkout');
+    if (ck) {
+      history.replaceState(null, '', location.pathname);
+      if (ck !== 'cancel') { try { await api({ action: 'confirm', session: ck }); me = await api({ action: 'me' }); } catch (e) { console.error(e); } }
+    }
+    if (me && me.billing && !me.owner) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Billing';
+      b.onclick = async () => { b.disabled = true; try { location.href = (await api({ action: 'portal' })).url; } catch (e) { alert(e.message || 'Could not open billing.'); b.disabled = false; } };
+      document.getElementById('acct').insertBefore(b, document.getElementById('setBtn'));
+    }
+    if (me && !me.active) { showPlans(ck && ck !== 'cancel'); return; }
+    if (me && me.status === 'trialing' && me.trial_ends) {
+      const days = Math.max(0, Math.ceil((new Date(me.trial_ends) - Date.now()) / 864e5));
+      setTimeout(() => { const t = document.getElementById('toast'); if (t) { t.textContent = `Free trial: ${days} day${days === 1 ? '' : 's'} left.`; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 5000); } }, 800);
+    }
     onReady && onReady(me);
+  }
+
+  function showPlans(justPaid) {
+    let m = document.getElementById('plans');
+    if (!m) {
+      m = document.createElement('div'); m.id = 'plans'; m.className = 'gate';
+      const plan = (id, name, price, trial, items) => `<div class="pl"><h2 style="font-size:24px">${name}</h2><div><b style="font:700 34px 'Space Grotesk'">$${price}</b><span class="muted">/month + tax</span></div>
+        <ul>${items.map(i => `<li>${i}</li>`).join('')}</ul><button class="go" data-plan="${id}">${trial ? 'Start 7-day free trial' : 'Get started'}</button>${trial ? '<span class="muted" style="font-size:14px">No charge for 7 days. Cancel anytime.</span>' : ''}</div>`;
+      m.innerHTML = `<div class="box" style="width:min(980px,100%)"><h1>Choose your plan</h1>
+        <p class="muted" style="margin:0">Pick a plan to start using Bolt. You can change or cancel anytime from Billing.</p>
+        <div class="plgrid">
+        ${plan('starter', 'Starter', 29, true, ['1 business', 'Social posts, ads, emails & blogs', '300 AI writes + 40 AI images a month', 'Calendar & auto-posting via Buffer'])}
+        ${plan('agency', 'Agency', 79, true, ['Multiple client brands', 'Find clients: audits & pitch emails', '1,000 AI writes + 120 AI images a month', 'Everything in Starter'])}
+        ${plan('dfy', 'Done-For-You', 299, false, ['We run Bolt for you', 'Monthly content calendar', 'Posting handled by our team', 'Unlimited AI'])}
+        </div><div class="msg" id="plMsg" role="status"></div>
+        <div class="links"><span class="muted">Signed in as ${(session.user.email || '').replace(/[<>&"]/g, '')}</span><a href="#" id="plOut">Sign out</a></div></div>`;
+      document.body.appendChild(m);
+      m.querySelectorAll('[data-plan]').forEach(b => b.onclick = async () => {
+        m.querySelectorAll('[data-plan]').forEach(x => x.disabled = true); m.querySelector('#plMsg').textContent = 'Opening secure checkout…';
+        try { location.href = (await api({ action: 'checkout', plan: b.dataset.plan })).url; }
+        catch (e) { m.querySelector('#plMsg').textContent = e.message || 'Could not start checkout.'; m.querySelectorAll('[data-plan]').forEach(x => x.disabled = false); }
+      });
+      m.querySelector('#plOut').onclick = async e => { e.preventDefault(); await sb.auth.signOut(); location.reload(); };
+    }
+    if (justPaid) m.querySelector('#plMsg').textContent = 'Payment received. If this screen stays, refresh in a few seconds.';
+    m.hidden = false;
   }
 
   sb.auth.onAuthStateChange((ev, s) => {
