@@ -194,7 +194,7 @@ window.BOLT = (() => {
           return {
             async set(obj) {
               const { error } = await sb.from('bolt_docs').upsert({ col: name, id, data: obj, updated_at: new Date().toISOString() }, { onConflict: 'user_id,col,id' });
-              if (error) throw { code: error.code || 'save_failed', message: error.message };
+              if (error) { const lm = /BRAND_LIMIT:\s*(.*)/.exec(error.message || ''); throw lm ? { code: 'limit', message: lm[1] } : { code: error.code || 'save_failed', message: error.message }; }
               st.rows.set(id, obj); emit();
             },
             async delete() {
@@ -336,6 +336,8 @@ window.BOLT = (() => {
       document.getElementById('acct').insertBefore(b, document.getElementById('setBtn'));
     }
     if (me && !me.active) { showPlans(ck && ck !== 'cancel'); return; }
+    // Find clients is an Agency feature
+    if (me && !me.owner && me.plan === 'starter') { const st = document.createElement('style'); st.textContent = 'nav a[data-v=leads]{display:none}'; document.head.appendChild(st); if (location.hash === '#leads') location.hash = '#create'; }
     if (me && me.status === 'trialing' && me.trial_ends) {
       const days = Math.max(0, Math.ceil((new Date(me.trial_ends) - Date.now()) / 864e5));
       setTimeout(() => { const t = document.getElementById('toast'); if (t) { t.textContent = `Free trial: ${days} day${days === 1 ? '' : 's'} left.`; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 5000); } }, 800);
@@ -421,7 +423,7 @@ async function boot(){
 function imgDirty(k){if(k==='images')imgCache.clear()}
 async function put(k,obj){
   const {id,...rest}=obj;
-  if(cols){try{await cols[k].doc(id).set(JSON.parse(JSON.stringify(rest)))}catch(e){toast(e.code==='quota_exceeded'?'Storage is full. Delete some old items.':'Could not save ('+e.code+').');throw e}}
+  if(cols){try{await cols[k].doc(id).set(JSON.parse(JSON.stringify(rest)))}catch(e){toast(e.code==='limit'?e.message:e.code==='quota_exceeded'?'Storage is full. Delete some old items.':'Could not save ('+e.code+').');throw e}}
   else{const a=S[k];const i=a.findIndex(x=>x.id===id);if(i>=0)a[i]=obj;else a.push(obj);refresh()}
 }
 async function del(k,id){if(cols)await cols[k].doc(id).delete().catch(e=>toast('Could not delete ('+e.code+').'));else{S[k]=S[k].filter(x=>x.id!==id);refresh()}}
@@ -578,6 +580,7 @@ const hexOk=h=>/^#[0-9a-f]{6}$/i.test(h||'');
 const fontOk=f=>/^[A-Za-z0-9 ]{2,40}$/.test(f||'');
 
 async function learnBrand(url){
+  {const m=BOLT.me();const lim=m&&!m.owner?({starter:1,agency:10,dfy:3}[m.plan]||0):Infinity;if(S.brands.length>=lim){toast(m.plan==='starter'?'Starter includes 1 brand. Upgrade to Agency (Billing, top right) for up to 10.':'Your plan includes '+lim+' brands. Remove one to add another.',6000);S.onboard=null;refresh();return}}
   if(!/^https?:\/\//i.test(url))url='https://'+url.trim();
   const steps=['Reading the website','Studying colors, fonts and products','Learning the brand voice','Collecting product photos','Finishing up'];
   S.onboard={stage:'working',steps,at:0,url};refresh();
