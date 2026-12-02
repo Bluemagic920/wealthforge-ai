@@ -1207,19 +1207,34 @@ function renderChannels(b){
 
 /* ---------- leads ---------- */
 const LSTAT=['New','Contacted','Replied','Won','Lost'];
+function renderBizSearch(){
+  const el=$('#bizSearch');if(!el)return;const r=S.biz||{};const have=new Set(S.leads.map(l=>String(l.url||'').replace(/^https?:\/\/(www\.)?/,'').replace(/\/.*$/,'')));
+  el.innerHTML=`<h2 style="font-size:22px">Find businesses</h2><p class="small muted" style="margin:0">Search Google for local businesses, then check their websites and write pitch emails.</p>
+  <form class="f2" id="bizForm" style="align-items:end"><label>What kind of business<input id="bWhat" placeholder="roofers, dentists, salons…" value="${esc(r.what||'')}" required></label><label>Where<input id="bWhere" placeholder="Mesa, AZ" value="${esc(r.where||localGet('bizWhere')||'')}" required></label></form>
+  <div class="row"><button class="btn go" id="bGo" ${r.busy?'disabled':''}>${r.busy?'Searching… (about 10 seconds)':'Search'}</button><span class="small muted">${r.msg?esc(r.msg):''}</span></div>
+  ${(r.list||[]).length?`<div style="display:grid;gap:6px">${r.list.map((b,i)=>{const h=b.website.replace(/^https?:\/\/(www\.)?/,'').replace(/\/.*$/,'');const done=have.has(h);return `<label style="display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-weight:400;cursor:pointer"><input type="checkbox" data-bi="${i}" ${done?'disabled':''} ${!done&&r.sel&&r.sel.includes(i)?'checked':''} style="width:22px;height:22px;min-height:0;flex:none;margin:2px 0 0;padding:0;accent-color:var(--hot)"><span style="display:grid"><b>${esc(b.name)}</b><a href="${esc(b.website)}" target="_blank" rel="noopener" class="small" style="color:inherit">${esc(h)}</a><span class="small muted">${esc([b.address,b.phone].filter(Boolean).join(' · '))}${done?' · already in your leads':''}</span></span></label>`}).join('')}</div>
+  <div class="row"><button class="btn go" id="bCheck">Check selected & write emails</button><span class="small muted">Up to 5 at a time.</span></div><p class="small muted" style="margin:0">Search results come from Google and may be out of date. Double-check before you reach out.</p>`:''}`;
+  const run=async()=>{const what=$('#bWhat').value.trim(),where=$('#bWhere').value.trim();if(!what||!where)return toast('Type what kind of business and where.');localSet('bizWhere',where);S.biz={what,where,busy:true};renderBizSearch();
+    try{const list=await BOLT.api({action:'search_businesses',what,where});S.biz={what,where,list,sel:[],msg:list.length?`Found ${list.length} businesses with working websites.`:'No businesses found. Try a different wording or a nearby city.'}}catch(e){S.biz={what,where,msg:e.message||'Search failed. Try again.'}}renderBizSearch()};
+  $('#bGo').onclick=run;$('#bizForm').onsubmit=e=>{e.preventDefault();run()};
+  el.querySelectorAll('[data-bi]').forEach(x=>x.onchange=()=>{const i=+x.dataset.bi;r.sel=r.sel||[];if(x.checked){if(r.sel.length>=5){x.checked=false;return toast('Pick up to 5 at a time.')}r.sel.push(i)}else r.sel=r.sel.filter(y=>y!==i)});
+  $('#bCheck')&&($('#bCheck').onclick=()=>{const urls=(r.sel||[]).map(i=>r.list[i].website);if(!urls.length)return toast('Tick the businesses you want to check.');S.lUrls=urls.join('\n');r.sel=[];findLeads(S.lUrls,($('#lOffer')&&$('#lOffer').value.trim())||'')});
+}
 function viewLeads(app){
   const leads=[...S.leads].sort((a,c)=>c.createdAt-a.createdAt);const offer=localGet('offer')||'Bolt by Zeus One: done-for-you social media posts, ads and SEO for local businesses';
   app.innerHTML=`<section style="display:grid;gap:16px"><div><h1>Find clients</h1><p class="muted" style="margin:8px 0 0">Paste businesses’ websites. Bolt checks each site, finds what’s holding them back, and writes a friendly email pitching your help.</p></div>
+  <div class="card panel" id="bizSearch"></div>
   <div class="card panel"><label>Their websites <span class="muted" style="font-weight:400">(one per line, up to 5)</span><textarea id="lUrls" rows="4" placeholder="joesplumbing.com&#10;sunnyside-bakery.com">${esc(S.lUrls||'')}</textarea></label>
   <label>What you offer<input id="lOffer" value="${esc(offer)}"></label>
   <div class="row"><button class="btn go" id="lGo">Check sites & write emails</button><span id="status" class="muted" role="status">${esc(S.leadBusy||'')}</span></div>
-  <p class="small muted" style="margin:0">Need businesses to contact? Ask Claude in chat, for example “find 10 roofers in Phoenix with weak websites”, then paste their sites here.</p></div>
+  </div>
   <div style="display:grid;gap:14px">${leads.length?leads.map(l=>`<div class="card lead"><div class="row" style="justify-content:space-between"><div><h3>${esc(l.business||l.url)}</h3><span class="small muted">${esc(l.url)}${l.city?' · '+esc(l.city):''}</span></div><span class="badge" title="Website score">${esc(l.score)}/100</span></div>
     ${l.opportunity?`<p style="margin:0"><b>Opportunity:</b> ${esc(l.opportunity)}</p>`:''}${(l.issues||[]).length?`<ul style="margin:0">${l.issues.map(i=>`<li>${esc(i)}</li>`).join('')}</ul>`:''}
     <details><summary>Email: ${esc(l.email?.subject||'')}</summary><div class="long">${esc(l.email?.body||'')}</div><div class="row" style="margin-top:8px"><button class="btn sm" data-lc="${esc(l.id)}" data-k="email">Copy email</button></div></details>
     ${l.followUp?`<details><summary>Follow-up (send 3–4 days later)</summary><div class="long">${esc(l.followUp.body||'')}</div><div class="row" style="margin-top:8px"><button class="btn sm" data-lc="${esc(l.id)}" data-k="followUp">Copy follow-up</button></div></details>`:''}
     <div class="row">${LSTAT.map(st=>`<button class="chip ${l.status===st?'on':''}" data-ls="${esc(l.id)}" data-st="${st}">${st}</button>`).join('')}</div>
     <div class="row"><button class="btn sm" data-sample="${esc(l.id)}">Make them free sample posts</button><button class="btn sm" data-ldel="${esc(l.id)}">Delete</button></div></div>`).join(''):'<p class="muted">No leads yet.</p>'}</div></section>`;
+  renderBizSearch();
   $('#lUrls').oninput=e=>S.lUrls=e.target.value;$('#lOffer').onchange=e=>localSet('offer',e.target.value.trim());
   $('#lGo').onclick=()=>findLeads($('#lUrls').value,$('#lOffer').value.trim());if(S.leadBusy)$('#lGo').disabled=true;
   app.querySelectorAll('[data-lc]').forEach(x=>x.onclick=()=>{const l=S.leads.find(y=>y.id===x.dataset.lc);const m=l[x.dataset.k];copy(`Subject: ${m.subject||''}\n\n${m.body||''}`)});
