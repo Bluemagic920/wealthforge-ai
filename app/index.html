@@ -349,7 +349,6 @@ async function sql(query){
   }
   return BOLT.api({action:'reader',fn:m[1],args});
 }
-}
 function safeUrl(u){const x=new URL(u);if(!/^https?:$/.test(x.protocol))throw {message:'Use a web address starting with http or https.'};const s=x.href;if(/[$\s'\\]/.test(s))throw {message:'That address has characters I can’t read.'};return s}
 async function fetchBig(fn,field,u){
   const s=safeUrl(u),t='q'+Math.random().toString(36).slice(2,8);const cid=(Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/g,'').slice(0,24);
@@ -938,6 +937,19 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').cl
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('open')});
 
 /* ---------- brands ---------- */
+async function copyToWeb(btn,note){
+  btn.disabled=true;let done=0,fail=0;const all=[];
+  for(const k of ['brands','posts','images','saved','leads','ideas'])for(const d of (S[k]||[]))all.push([k,d]);
+  try{
+    for(const [k,d] of all){
+      const {id,...data}=d;const t='w'+Math.random().toString(36).slice(2,9);const js=JSON.stringify(data);
+      if(js.includes('$'+t+'$')||String(id).includes('$'+t+'$')){fail++;continue}
+      try{await sql(`insert into public.bolt_import(col,id,data) values ('${k}', $${t}$${id}$${t}$, $${t}$${js}$${t}$::jsonb) on conflict (col,id) do update set data=excluded.data returning 1 as r`);done++}catch(e){fail++}
+      note.textContent=`Copied ${done} of ${all.length}…`;
+    }
+    note.textContent=`Done: copied ${done} items${fail?`, ${fail} could not be copied`:''}. Tell Claude it’s finished.`;
+  }catch(e){note.textContent=mcpMsg(e)}finally{btn.disabled=false}
+}
 function viewBrands(app){
   const b=brand();const imgs=imagesOf(b.id);const C=pal(b);
   app.innerHTML=`<section style="display:grid;gap:16px"><div class="row" style="justify-content:space-between"><h1>Brands</h1><button class="btn go" id="addB">+ Add a brand</button></div>
