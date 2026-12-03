@@ -914,12 +914,12 @@ function renderPanel(){
     $('#goBtn').onclick=()=>reviewReply(b);if(S.rvOut)showReview();return}
   if(tool==='seo'){const b=brand();p.innerHTML=`<label>Website to check<input id="seoUrl" value="${esc(S.seoUrl||b.url)}" placeholder="yourbusiness.com"></label><p class="small muted" style="margin:0">Checks the page the way Google and AI search tools see it, then gives you a score and easy fixes.</p><div class="row"><button class="btn go" id="goBtn">Check this site</button><span id="status" class="muted" role="status"></span></div>`;
     $('#seoUrl').oninput=e=>S.seoUrl=e.target.value;$('#goBtn').onclick=()=>runSEO($('#seoUrl').value.trim());if(S.busy){$('#goBtn').disabled=true;$('#status').textContent=S.busyText||''}return}
-  const countOpts={social:[3,6,9],ads:[3,5],google:[1,2],email:[3,5,7],blog:[1]}[tool]||[3];if(!countOpts.includes(S.count))S.count=countOpts[0];
+  const countOpts={social:[3,6,9],ads:[3,5],google:[1,2],email:[3,5,7],blog:[1,4]}[tool]||[3];if(!countOpts.includes(S.count))S.count=countOpts[0];
   p.innerHTML=`${tool==='ads'?`<div class="row"><button class="chip ${S.adKind!=='google'?'on':''}" data-ak="meta">Facebook & Instagram</button><button class="chip ${S.adKind==='google'?'on':''}" data-ak="google">Google search</button></div>`:''}
   ${tool==='social'||isMonth?`<div><b>Where will you post?</b>${chipsHTML(PLATFORMS,S.platforms,'pf')}</div>`:''}
   ${isMonth?`<div><b>How often?</b>${chipsHTML(['3 a week','5 a week','Every day'],[{3:'3 a week',5:'5 a week',7:'Every day'}[S.perWeek]],'pw')}</div>`:''}
   <label>Anything specific? <span class="muted" style="font-weight:400">(optional)</span><input id="topic" placeholder="${isMonth?'e.g. holiday season, new menu, grand opening':'e.g. holiday sale, our new product, why choose us'}" value="${esc(S.topic)}"></label>
-  ${countOpts.length>1&&!isMonth?`<div class="row"><b>How many?</b>${chipsHTML(countOpts.map(String),[String(S.count)],'ct')}</div>`:''}
+  ${countOpts.length>1&&!isMonth?`<div class="row"><b>How many?</b>${chipsHTML(countOpts.map(String),[String(S.count)],'ct')}${tool==='blog'?'<span class="small muted">4 = a month of articles, one a week</span>':''}</div>`:''}
   <div class="row"><button class="btn go" id="goBtn">${isMonth?'Plan my next 30 days':'Create'}</button><button class="btn" id="stopBtn" hidden>Stop</button><span id="status" class="muted" role="status"></span></div>`;
   p.querySelectorAll('[data-pf]').forEach(x=>x.onclick=()=>{const v=x.dataset.pf;S.platforms=S.platforms.includes(v)?S.platforms.filter(y=>y!==v):[...S.platforms,v];if(!S.platforms.length)S.platforms=[v];renderPanel()});
   p.querySelectorAll('[data-pw]').forEach(x=>x.onclick=()=>{S.perWeek={'3 a week':3,'5 a week':5,'Every day':7}[x.dataset.pw];renderPanel()});
@@ -978,7 +978,8 @@ const HELP_GUIDE=`Bolt is an AI marketing app by Zeus One for small businesses a
 - Calendar shows posts by day: yellow = needs your OK, green = approved, blue = scheduled in Buffer. Click a post to edit, pull it back, or reschedule.
 - Find clients: type a kind of business and a city to find local businesses, tick up to 5, then "Check selected & write emails"; or paste website addresses. Bolt checks each site and writes a short, honest pitch email for the offer you type in "What you offer". Agency plan only.
 - Plans: Starter $29/mo (1 brand), Agency $79/mo (10 brands, Find clients), both with a 7-day free trial; Done-For-You $299/mo. Monthly AI allowances reset on the 1st. Billing is under Billing at the top right (change card, cancel, invoices). Support email: support@profitharborai.com.
-- Can't do yet: post to blogs/WordPress automatically (coming soon), reply to Google reviews automatically, send emails for you (copy them into your email tool).`;
+- Blog posting: connect a WordPress site in Brands > Your website (blog posts) using the site address, WordPress username and an Application Password (WordPress > Users > Profile > Application Passwords, name it Bolt). Then Create > Blog article (1, or 4 = a month, one a week) shows Schedule it / Publish now / Save as draft under each article, plus "Schedule all 4". WordPress publishes scheduled posts by itself. Wix, Squarespace and Shopify blogs aren't supported yet.
+- Can't do yet: reply to Google reviews automatically, send emails for you (copy them into your email tool).`;
 const ASK={open:false,busy:false,msgs:[]};
 function askBolt(){
   let b=$('#askBtn');if(!b){b=document.createElement('button');b.id='askBtn';b.className='askb';b.innerHTML=mascot('ready',40)+'Ask Bolt';document.body.appendChild(b);b.onclick=()=>{ASK.open=true;askRender();setTimeout(()=>$('#askIn')?.focus(),0)}}
@@ -1009,6 +1010,81 @@ async function askSend(q){
   }catch(e){ASK.msgs.push({who:'b',text:sampleMsg(e)})}
   ASK.busy=false;askRender();
 }
+
+/* ---------- website (WordPress) ---------- */
+const isWeb=()=>!!(window.BOLT&&window.BOLT.api);
+const SITES={list:null};
+async function sitesLoad(force){if(!isWeb())return [];if(SITES.list&&!force)return SITES.list;SITES.list=(await BOLT.api({action:'site_list'}))||[];return SITES.list}
+const siteFor=b=>(SITES.list||[]).find(x=>x.brand_id===b.id);
+function md2html(md){
+  const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/(^|[^*])\*(?!\s)(.+?)\*/g,'$1<em>$2</em>').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2">$1</a>');
+  const out=[];let list=null,para=[];
+  const flush=()=>{if(para.length){out.push('<p>'+inl(para.join(' '))+'</p>');para=[]}if(list){out.push(`<${list.t}>`+list.items.map(x=>'<li>'+inl(x)+'</li>').join('')+`</${list.t}>`);list=null}};
+  for(const raw of String(md||'').split('\n')){const l=raw.trim();let m;
+    if(!l){flush();continue}
+    if(m=l.match(/^(#{1,6})\s+(.*)$/)){flush();const n=Math.min(6,Math.max(2,m[1].length));out.push(`<h${n}>${inl(m[2])}</h${n}>`);continue}
+    if(m=l.match(/^[-*+]\s+(.*)$/)){if(para.length||(list&&list.t!=='ul'))flush();list=list||{t:'ul',items:[]};list.items.push(m[1]);continue}
+    if(m=l.match(/^\d+[.)]\s+(.*)$/)){if(para.length||(list&&list.t!=='ol'))flush();list=list||{t:'ol',items:[]};list.items.push(m[1]);continue}
+    if(list)flush();para.push(l)}
+  flush();return out.join('\n');
+}
+function renderSite(b){
+  const box=$('#siteBox');if(!box)return;
+  if(!isWeb()){box.innerHTML='<p class="small muted" style="margin:0">Posting blog articles to your website works in Bolt on profitharborai.com/app.</p>';return}
+  if(!SITES.list){box.innerHTML='<p class="small muted" style="margin:0">Loading…</p>';sitesLoad().then(()=>renderSite(b)).catch(e=>{box.innerHTML=`<p class="small warn" style="margin:0">${esc(e.friendly||e.message||'Could not load.')}</p>`});return}
+  const s=siteFor(b);
+  if(s){box.innerHTML=`<p style="margin:0">Connected to <b>${esc(s.site_name||s.site_url)}</b> <span class="small muted">(${esc(s.site_url)}, user ${esc(s.username)})</span>. Blog articles you make for ${esc(b.name)} can go straight to this site.</p><div class="row"><button class="btn sm" id="siteChange">Change</button><button class="btn sm" id="siteOff">Disconnect</button></div>`;
+    $('#siteChange').onclick=()=>{S.siteEdit=true;renderSiteForm(b,s)};
+    $('#siteOff').onclick=async e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Tap again to disconnect';return}try{await BOLT.api({action:'site_set',brandId:b.id,remove:true});await sitesLoad(true);toast('Website disconnected');renderSite(b)}catch(x){toast(x.friendly||x.message,6000)}};return}
+  renderSiteForm(b,null);
+}
+function renderSiteForm(b,s){
+  const box=$('#siteBox');
+  box.innerHTML=`<p class="small muted" style="margin:0">Connect ${esc(b.name)}’s WordPress site and Bolt can publish or schedule blog articles on it for you.</p>
+  <ol class="small" style="margin:0;padding-left:20px;display:grid;gap:4px"><li>Log in to your WordPress dashboard.</li><li>Go to <b>Users → Profile</b> and scroll to <b>Application Passwords</b>.</li><li>Type <b>Bolt</b> as the name, click <b>Add New Application Password</b>, and copy the password it shows.</li><li>Paste it below with your website address and WordPress username.</li></ol>
+  <label>Website address<input id="wpUrl" placeholder="yourbusiness.com" value="${esc(s?s.site_url:(b.url||''))}"></label>
+  <div class="f2"><label>WordPress username<input id="wpUser" autocomplete="off" value="${esc(s?s.username:'')}"></label><label>Application password<input id="wpPass" type="password" autocomplete="off" placeholder="xxxx xxxx xxxx xxxx xxxx xxxx"></label></div>
+  <div class="row"><button class="btn go sm" id="wpSave">Connect website</button>${s?'<button class="btn sm" id="wpCancel">Cancel</button>':''}<span id="wpNote" class="small muted" role="status"></span></div>
+  <p class="small muted" style="margin:0">This is a special password just for Bolt, not your normal login. You can remove it in WordPress any time.</p>`;
+  $('#wpCancel')&&($('#wpCancel').onclick=()=>renderSite(b));
+  $('#wpSave').onclick=async e=>{e.target.disabled=true;$('#wpNote').textContent='Checking your site…';
+    try{await BOLT.api({action:'site_set',brandId:b.id,url:$('#wpUrl').value,username:$('#wpUser').value,password:$('#wpPass').value});await sitesLoad(true);S.openSite=true;toast('Website connected');renderSite(b)}
+    catch(x){$('#wpNote').textContent='';toast(x.friendly||x.message||'Could not connect.',8000);e.target.disabled=false}};
+}
+function wpWhenDefault(i){const d=new Date();d.setDate(d.getDate()+1+i*7);return {date:ymd(d),time:'09:00'}}
+function wpBox(el,b,a,i,n){
+  if(!el)return;
+  if(!isWeb()){el.innerHTML='';return}
+  if(!SITES.list){el.innerHTML='';sitesLoad().then(()=>wpBox(el,b,a,i,n)).catch(()=>{});return}
+  const s=siteFor(b);
+  if(!s){el.innerHTML=`<div class="note small">Want Bolt to post this on your website? <a href="#brands" id="wpGo${i}">Connect your WordPress site</a> in Brands → Your website.</div>`;$('#wpGo'+i).onclick=()=>{S.openSite=true};return}
+  if(a.wp&&a.wp.id){const when=a.wp.date?new Date(a.wp.date):null;
+    el.innerHTML=`<div class="note" style="display:grid;gap:8px">${a.wp.status==='future'?`<span>${mascot('ready',28)}</span><b>Scheduled on ${esc(s.site_name||s.site_url)} for ${when?when.toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'later'}.</b>`:a.wp.status==='publish'?`<b>Live on your website.</b>`:`<b>Saved as a draft in WordPress.</b>`}
+    <div class="row">${a.wp.link&&a.wp.status==='publish'?`<a class="btn sm" href="${esc(a.wp.link)}" target="_blank" rel="noopener">View post</a>`:''}<a class="btn sm" href="${esc(a.wp.edit||s.site_url+'/wp-admin/edit.php')}" target="_blank" rel="noopener">Open in WordPress</a><button class="btn sm" data-wpun>Take it down</button></div></div>`;
+    el.querySelector('[data-wpun]').onclick=async e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Tap again to move it to WordPress trash';return}
+      try{await BOLT.api({action:'site_unpost',brandId:b.id,postId:a.wp.id});delete a.wp;await wpSave(b,a);toast('Moved to WordPress trash');wpBox(el,b,a,i,n)}catch(x){toast(x.friendly||x.message,6000)}};return}
+  const w=a.wpWhen||wpWhenDefault(i);a.wpWhen=w;
+  el.innerHTML=`<div style="display:grid;gap:10px;border-top:2px solid var(--line);padding-top:12px"><h3>Post to ${esc(s.site_name||s.site_url)}</h3>
+  <div class="f2"><label>Date<input type="date" data-wd value="${esc(w.date)}" min="${ymd(new Date())}"></label><label>Time<input type="time" data-wt value="${esc(w.time)}"></label></div>
+  <label class="row" style="font-weight:700;gap:8px"><input type="checkbox" data-wi checked style="width:22px;min-height:22px"> Add a cover image in ${esc(b.name)}’s colors</label>
+  <div class="row"><button class="btn go sm" data-wpgo="future">Schedule it</button><button class="btn sm" data-wpgo="publish">Publish now</button><button class="btn sm" data-wpgo="draft">Save as draft</button><span class="small muted" data-wn role="status"></span></div></div>`;
+  el.querySelector('[data-wd]').onchange=e=>w.date=e.target.value;el.querySelector('[data-wt]').onchange=e=>w.time=e.target.value;
+  const run=async(mode,x)=>{
+    const when=new Date(`${w.date}T${w.time||'09:00'}`);
+    if(mode==='future'&&!(when>new Date(Date.now()+120000))){toast('Pick a date and time in the future.');return false}
+    if(mode==='publish'&&x&&!x.dataset.sure){x.dataset.sure=1;x.textContent='Tap again to publish now';return false}
+    el.querySelectorAll('button').forEach(y=>y.disabled=true);const note=el.querySelector('[data-wn]');
+    try{
+      let imageB64='';if(el.querySelector('[data-wi]').checked){note.textContent='Making the cover image…';const cv=document.createElement('canvas');await paint(cv,b,gFix({headline:a.title,sub:'',cta:'',template:'statement'},b),'wide');imageB64=cv.toDataURL('image/jpeg',.88).split(',')[1]}
+      note.textContent=mode==='future'?'Scheduling…':mode==='publish'?'Publishing…':'Saving…';
+      const r=await BOLT.api({action:'site_post',brandId:b.id,title:a.title,html:md2html(a.body),excerpt:a.metaDescription||'',slug:a.slug||'',status:mode,when:mode==='future'?when.toISOString():'',imageB64});
+      a.wp=r;await wpSave(b,a);toast(mode==='future'?'Scheduled on your website':mode==='publish'?'Published':'Saved as a draft in WordPress');wpBox(el,b,a,i,n);return true;
+    }catch(e){note.textContent='';toast(e.friendly||e.message||'Could not post.',8000);el.querySelectorAll('button').forEach(y=>y.disabled=false);return false}
+  };
+  el._schedule=()=>run('future');
+  el.querySelectorAll('[data-wpgo]').forEach(x=>x.onclick=()=>run(x.dataset.wpgo,x));
+}
+async function wpSave(b,a){a.savedId=a.savedId||rid();try{await put('saved',{id:a.savedId,brandId:b.id,tool:'blog',title:a.title,data:a,createdAt:a.savedAt||(a.savedAt=Date.now())})}catch{}}
 async function reviewReply(b){
   const txt=(S.rvText||'').trim(),stars=S.rvStars||5,name=(S.rvName||'').trim();if(!txt)return toast('Paste the review first.');
   const btn=$('#goBtn');btn.disabled=true;$('#status').textContent='Writing your reply…';
@@ -1057,6 +1133,13 @@ async function create(){
   const b=brand();const tool=S.tool==='ads'&&S.adKind==='google'?'google':S.tool;
   S.ctl=new AbortController();setBusy(true,'Thinking… this usually takes 20–60 seconds.');
   try{
+    if(tool==='blog'&&S.count>1){
+      setBusy(true,'Picking '+S.count+' article topics…');
+      const t=await ask(`${brief(b)}\n\nTASK: Plan ${S.count} different SEO blog articles for the next ${S.count} weeks. ${S.topic?'Theme: '+S.topic+'.':'Base them on what real customers search for, using the keywords.'} Each must target a different search phrase and not overlap.\nReply with only JSON {"topics":["one line each: topic and the search phrase it targets"]}`,{signal:S.ctl.signal,cache:false});
+      const topics=(t.topics||[]).slice(0,S.count);const articles=[];
+      for(let i=0;i<topics.length;i++){setBusy(true,`Writing article ${i+1} of ${topics.length}…`);articles.push(await ask(promptFor('blog',b,{topic:topics[i]}),{signal:S.ctl.signal,cache:false}))}
+      S.results={tool,data:{articles},brandId:b.id,at:Date.now()};setBusy(false,'');renderResults();return;
+    }
     const data=await ask(promptFor(tool,b,{topic:S.topic,count:S.count,platforms:S.platforms}),{signal:S.ctl.signal,cache:false,onText:({text})=>setBusy(true,'Writing… '+text.length.toLocaleString()+' characters')});
     S.results={tool,data,brandId:b.id,at:Date.now()};setBusy(false,'');renderResults();
   }catch(e){setBusy(false,e.code==='cancelled'?'Stopped.':sampleMsg(e))}
@@ -1087,11 +1170,16 @@ function renderResults(){
   let html='';let copyAll='';
   if(r.tool==='google'){html=list.map((a,i)=>`<div class="card" style="display:grid;gap:10px"><h3>Ad ${i+1}${a.theme?' · '+esc(a.theme):''}</h3><div><b>Headlines</b>${(a.headlines||[]).map(h=>`<div>${esc(h)} <span class="small ${h.length>30?'warn':'muted'}">${h.length}/30</span></div>`).join('')}</div><div><b>Descriptions</b>${(a.descriptions||[]).map(h=>`<div>${esc(h)} <span class="small ${h.length>90?'warn':'muted'}">${h.length}/90</span></div>`).join('')}</div></div>`).join('');copyAll=list.map(a=>'HEADLINES\n'+(a.headlines||[]).join('\n')+'\n\nDESCRIPTIONS\n'+(a.descriptions||[]).join('\n')).join('\n\n---\n\n')}
   if(r.tool==='email'){const em=(d&&d.emails)||[];html=`<h3>${esc(d.name||'Email series')}</h3>`+em.map((m,i)=>`<div class="card" style="display:grid;gap:6px"><span class="plat">Email ${i+1} · send on day ${esc(m.sendDay)}</span><b>${esc(m.subject)}</b><span class="small muted">${esc(m.preview)}</span><div class="long">${esc(m.body)}</div><div><button class="btn sm" data-copy="${i}">Copy this email</button></div></div>`).join('');copyAll=em.map(m=>`Subject: ${m.subject}\nPreview: ${m.preview}\n\n${m.body}`).join('\n\n---\n\n')}
-  if(r.tool==='blog'){const m=d.metaDescription||'';html=`<div class="card" style="display:grid;gap:10px"><h2>${esc(d.title)}</h2><div class="small"><b>Google description</b> <span class="${m.length>155?'warn':'muted'}">${m.length}/155</span><br>${esc(m)}</div><div class="small"><b>Page address:</b> /${esc(d.slug)} · <b>Main keyword:</b> ${esc(d.primaryKeyword)}</div><div class="long">${esc(d.body)}</div></div>`;copyAll=`# ${d.title}\n\n${d.body}`}
+  if(r.tool==='blog'){const arts=d.articles||[d];html=arts.map((a,i)=>{const m=a.metaDescription||'';return `<div class="card" style="display:grid;gap:10px">${arts.length>1?`<span class="plat">Article ${i+1} of ${arts.length}</span>`:''}<h2>${esc(a.title)}</h2><div class="small"><b>Google description</b> <span class="${m.length>155?'warn':'muted'}">${m.length}/155</span><br>${esc(m)}</div><div class="small"><b>Page address:</b> /${esc(a.slug)} · <b>Main keyword:</b> ${esc(a.primaryKeyword)}</div><details${arts.length>1?'':' open'}><summary>Read the article</summary><div class="long">${esc(a.body)}</div></details><div data-wp="${i}"></div></div>`}).join('');copyAll=arts.map(a=>`# ${a.title}\n\n${a.body}`).join('\n\n---\n\n')}
   out.innerHTML=`<div class="row" style="justify-content:space-between;margin:8px 0 12px"><h2>Ready</h2><div class="row"><button class="btn" id="copyAll">Copy all</button><button class="btn" id="saveIt">Save</button></div></div><div style="display:grid;gap:14px">${html}</div>`;
   $('#copyAll').onclick=()=>copy(copyAll);
+  if(r.tool==='blog'){const arts=d.articles||[d];arts.forEach((a,i)=>wpBox(out.querySelector(`[data-wp="${i}"]`),b,a,i,arts.length));
+    if(arts.length>1&&isWeb()){const all=document.createElement('button');all.className='btn go';all.textContent=`Schedule all ${arts.length} (one a week)`;$('#copyAll').parentNode.prepend(all);
+      all.onclick=async()=>{await sitesLoad();if(!siteFor(b))return toast('Connect your website first (Brands → Your website).',6000);all.disabled=true;let ok=0;
+        for(let i=0;i<arts.length;i++){if(arts[i].wp&&arts[i].wp.id){ok++;continue}all.textContent=`Scheduling ${i+1} of ${arts.length}…`;const el=out.querySelector(`[data-wp="${i}"]`);if(el&&el._schedule&&await el._schedule())ok++}
+        all.textContent=`${ok} of ${arts.length} scheduled`;if(ok<arts.length)all.disabled=false}}}
   out.querySelectorAll('[data-copy]').forEach(x=>x.onclick=()=>{const m=d.emails[+x.dataset.copy];copy(`Subject: ${m.subject}\nPreview: ${m.preview}\n\n${m.body}`)});
-  $('#saveIt').onclick=async e=>{await put('saved',{id:rid(),brandId:b.id,tool:r.tool,title:r.tool==='blog'?d.title:r.tool==='email'?(d.name||'Email series'):'Google ads',data:d,createdAt:Date.now()});e.target.textContent='Saved ✓';e.target.disabled=true};
+  $('#saveIt').onclick=async e=>{await put('saved',{id:rid(),brandId:b.id,tool:r.tool,title:r.tool==='blog'?(d.articles?d.articles.length+' articles: '+d.articles[0].title:d.title):r.tool==='email'?(d.name||'Email series'):'Google ads',data:d,createdAt:Date.now()});e.target.textContent='Saved ✓';e.target.disabled=true};
 }
 function renderSavedStrip(){
   const el=$('#savedStrip');if(!el)return;const b=brand();const items=S.saved.filter(s=>s.brandId===b.id).sort((a,c)=>c.createdAt-a.createdAt).slice(0,12);
@@ -1279,6 +1367,7 @@ function viewBrands(app){
   <div class="card" style="display:grid;gap:6px"><h2>${esc(b.name)}</h2>
   <details open><summary>How posts go out</summary><div class="choice"><button data-mode="review" class="${b.mode!=='auto'?'on':''}"><b>Let me approve each post</b>Posts wait until you tap Approve.</button><button data-mode="auto" class="${b.mode==='auto'?'on':''}"><b>Post automatically</b>Approved for you; you can still edit or hold any post.</button></div></details>
   <details ${S.openChan?'open':''}><summary>Social accounts (Buffer)</summary><div id="chanBox" style="display:grid;gap:10px"></div></details>
+  <details ${S.openSite?'open':''}><summary>Your website (blog posts)</summary><div id="siteBox" style="display:grid;gap:10px"></div></details>
   <details><summary>Logo and photos (${imgs.length})</summary><div style="display:grid;gap:10px"><div class="row">${b.logo?`<img alt="Logo" src="${esc(b.logo)}" style="height:56px;background:#fff;border-radius:10px;padding:6px">`:'<span class="muted">No logo yet</span>'}<label class="btn sm" style="display:inline-flex;align-items:center">Upload logo<input type="file" accept="image/*" id="logoIn" hidden></label></div>
   <div class="thumbs">${imgs.map(i=>`<span style="position:relative"><img alt="" src="${esc(i.data)}"><button class="btn sm" data-rmimg="${esc(i.id)}" style="position:absolute;right:2px;top:2px;min-height:28px;padding:2px 8px">×</button></span>`).join('')}</div>
   <label class="btn" style="display:inline-flex;width:max-content;align-items:center">Upload photos<input type="file" accept="image/*" multiple id="photoIn" hidden></label><span class="small muted">Product shots, your shop, your team. They’ll show up in posts.</span>
@@ -1294,7 +1383,7 @@ function viewBrands(app){
     <div class="f2"><label>Heading font (Google Fonts name)<input data-f="fonts.heading" value="${esc(b.fonts?.heading)}"></label><label>Body font<input data-f="fonts.body" value="${esc(b.fonts?.body)}"></label></div>
     <div class="row"><button class="btn go" id="saveB">Save changes</button><span id="bs" class="small muted"></span></div></div></details>
   <details><summary>Remove this brand</summary><p class="small muted">Deletes the brand, its photos and its planned posts.</p><button class="btn" id="delB">Delete ${esc(b.name)}</button></details></div></section>`;
-  renderChannels(b);
+  renderChannels(b);renderSite(b);
   app.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{S.cur=x.dataset.b;localSet('cur',S.cur);refresh()});
   $('#addB').onclick=()=>{S.onboard={stage:'start'};refresh()};
   app.querySelectorAll('[data-mode]').forEach(x=>x.onclick=()=>put('brands',{...b,mode:x.dataset.mode}).then(()=>toast('Saved')));
