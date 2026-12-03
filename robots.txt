@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://profitharborai.com/sitemap.xml
+Sitemap: https://profitharborai.com/blog/sitemap.xml

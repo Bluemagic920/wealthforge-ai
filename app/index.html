@@ -1039,20 +1039,22 @@ function renderSite(b){
   if(!isWeb()){box.innerHTML='<p class="small muted" style="margin:0">Posting blog articles to your website works in Bolt on profitharborai.com/app.</p>';return}
   if(!SITES.list){box.innerHTML='<p class="small muted" style="margin:0">Loading…</p>';sitesLoad().then(()=>renderSite(b)).catch(e=>{box.innerHTML=`<p class="small warn" style="margin:0">${esc(e.friendly||e.message||'Could not load.')}</p>`});return}
   const s=siteFor(b);
-  if(s){box.innerHTML=`<p style="margin:0">Connected to <b>${esc(s.site_name||s.site_url)}</b> <span class="small muted">(${esc(s.site_url)}, user ${esc(s.username)})</span>. Blog articles you make for ${esc(b.name)} can go straight to this site.</p><div class="row"><button class="btn sm" id="siteChange">Change</button><button class="btn sm" id="siteOff">Disconnect</button></div>`;
+  if(s){box.innerHTML=`<p style="margin:0">Connected to <b>${esc(s.site_name||s.site_url)}</b> <span class="small muted">(${esc(s.site_url)}${s.kind==='github'?'':', user '+esc(s.username)})</span>. Blog articles you make for ${esc(b.name)} can go straight to this ${s.kind==='github'?'blog':'site'}.</p><div class="row"><button class="btn sm" id="siteChange">Change</button><button class="btn sm" id="siteOff">Disconnect</button></div>`;
     $('#siteChange').onclick=()=>{S.siteEdit=true;renderSiteForm(b,s)};
     $('#siteOff').onclick=async e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Tap again to disconnect';return}try{await BOLT.api({action:'site_set',brandId:b.id,remove:true});await sitesLoad(true);toast('Website disconnected');renderSite(b)}catch(x){toast(x.friendly||x.message,6000)}};return}
   renderSiteForm(b,null);
 }
+const isOwner=()=>{try{return !!(window.BOLT&&BOLT.me&&BOLT.me()&&BOLT.me().owner)}catch{return false}};
 function renderSiteForm(b,s){
   const box=$('#siteBox');
-  box.innerHTML=`<p class="small muted" style="margin:0">Connect ${esc(b.name)}’s WordPress site and Bolt can publish or schedule blog articles on it for you.</p>
+  box.innerHTML=`${isOwner()?`<div class="note" style="display:grid;gap:8px"><b>Your own site: profitharborai.com/blog</b><span class="small">Post this brand’s blog articles to the ProfitHarbor AI blog. Only you see this option.</span><div><button class="btn go sm" id="ghSite">Use profitharborai.com/blog</button></div></div><p class="small muted" style="margin:0">Or connect a WordPress site:</p>`:''}<p class="small muted" style="margin:0">Connect ${esc(b.name)}’s WordPress site and Bolt can publish or schedule blog articles on it for you.</p>
   <ol class="small" style="margin:0;padding-left:20px;display:grid;gap:4px"><li>Log in to your WordPress dashboard.</li><li>Go to <b>Users → Profile</b> and scroll to <b>Application Passwords</b>.</li><li>Type <b>Bolt</b> as the name, click <b>Add New Application Password</b>, and copy the password it shows.</li><li>Paste it below with your website address and WordPress username.</li></ol>
   <label>Website address<input id="wpUrl" placeholder="yourbusiness.com" value="${esc(s?s.site_url:(b.url||''))}"></label>
   <div class="f2"><label>WordPress username<input id="wpUser" autocomplete="off" value="${esc(s?s.username:'')}"></label><label>Application password<input id="wpPass" type="password" autocomplete="off" placeholder="xxxx xxxx xxxx xxxx xxxx xxxx"></label></div>
   <div class="row"><button class="btn go sm" id="wpSave">Connect website</button>${s?'<button class="btn sm" id="wpCancel">Cancel</button>':''}<span id="wpNote" class="small muted" role="status"></span></div>
   <p class="small muted" style="margin:0">This is a special password just for Bolt, not your normal login. You can remove it in WordPress any time.</p>`;
   $('#wpCancel')&&($('#wpCancel').onclick=()=>renderSite(b));
+  $('#ghSite')&&($('#ghSite').onclick=async e=>{e.target.disabled=true;try{await BOLT.api({action:'site_set',brandId:b.id,kind:'github'});await sitesLoad(true);S.openSite=true;toast('Blog connected');renderSite(b)}catch(x){toast(x.friendly||x.message||'Could not connect.',8000);e.target.disabled=false}});
   $('#wpSave').onclick=async e=>{e.target.disabled=true;$('#wpNote').textContent='Checking your site…';
     try{await BOLT.api({action:'site_set',brandId:b.id,url:$('#wpUrl').value,username:$('#wpUser').value,password:$('#wpPass').value});await sitesLoad(true);S.openSite=true;toast('Website connected');renderSite(b)}
     catch(x){$('#wpNote').textContent='';toast(x.friendly||x.message||'Could not connect.',8000);e.target.disabled=false}};
@@ -1065,10 +1067,10 @@ function wpBox(el,b,a,i,n){
   const s=siteFor(b);
   if(!s){el.innerHTML=`<div class="note small">Want Bolt to post this on your website? <a href="#brands" id="wpGo${i}">Connect your WordPress site</a> in Brands → Your website.</div>`;$('#wpGo'+i).onclick=()=>{S.openSite=true};return}
   if(a.wp&&a.wp.id){const when=a.wp.date?new Date(a.wp.date):null;
-    el.innerHTML=`<div class="note" style="display:grid;gap:8px">${a.wp.status==='future'?`<span>${mascot('ready',28)}</span><b>Scheduled on ${esc(s.site_name||s.site_url)} for ${when?when.toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'later'}.</b>`:a.wp.status==='publish'?`<b>Live on your website.</b>`:`<b>Saved as a draft in WordPress.</b>`}
-    <div class="row">${a.wp.link&&a.wp.status==='publish'?`<a class="btn sm" href="${esc(a.wp.link)}" target="_blank" rel="noopener">View post</a>`:''}<a class="btn sm" href="${esc(a.wp.edit||s.site_url+'/wp-admin/edit.php')}" target="_blank" rel="noopener">Open in WordPress</a><button class="btn sm" data-wpun>Take it down</button></div></div>`;
-    el.querySelector('[data-wpun]').onclick=async e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Tap again to move it to WordPress trash';return}
-      try{await BOLT.api({action:'site_unpost',brandId:b.id,postId:a.wp.id});delete a.wp;await wpSave(b,a);toast('Moved to WordPress trash');wpBox(el,b,a,i,n)}catch(x){toast(x.friendly||x.message,6000)}};return}
+    el.innerHTML=`<div class="note" style="display:grid;gap:8px">${a.wp.status==='future'?`<span>${mascot('ready',28)}</span><b>Scheduled on ${esc(s.site_name||s.site_url)} for ${when?when.toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'later'}.</b>`:a.wp.status==='publish'?`<b>Live on your website.</b>`:`<b>Saved as a draft${s.kind==='github'?' in Bolt':' in WordPress'}.</b>`}
+    <div class="row">${a.wp.link&&a.wp.status==='publish'?`<a class="btn sm" href="${esc(a.wp.link)}" target="_blank" rel="noopener">View post</a>`:''}${s.kind==='github'?'':`<a class="btn sm" href="${esc(a.wp.edit||s.site_url+'/wp-admin/edit.php')}" target="_blank" rel="noopener">Open in WordPress</a>`}<button class="btn sm" data-wpun>Take it down</button></div></div>`;
+    el.querySelector('[data-wpun]').onclick=async e=>{if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent=s.kind==='github'?'Tap again to remove it from your blog':'Tap again to move it to WordPress trash';return}
+      try{await BOLT.api({action:'site_unpost',brandId:b.id,postId:a.wp.id});delete a.wp;await wpSave(b,a);toast(s.kind==='github'?'Removed from your blog':'Moved to WordPress trash');wpBox(el,b,a,i,n)}catch(x){toast(x.friendly||x.message,6000)}};return}
   const w=a.wpWhen||wpWhenDefault(i);a.wpWhen=w;
   el.innerHTML=`<div style="display:grid;gap:10px;border-top:2px solid var(--line);padding-top:12px"><h3>Post to ${esc(s.site_name||s.site_url)}</h3>
   <div class="f2"><label>Date<input type="date" data-wd value="${esc(w.date)}" min="${ymd(new Date())}"></label><label>Time<input type="time" data-wt value="${esc(w.time)}"></label></div>
@@ -1083,8 +1085,8 @@ function wpBox(el,b,a,i,n){
     try{
       let imageB64='';if(el.querySelector('[data-wi]').checked){note.textContent='Making the cover image…';const cv=document.createElement('canvas');await paint(cv,b,gFix({headline:a.title,sub:'',cta:'',template:'statement'},b),'wide');imageB64=cv.toDataURL('image/jpeg',.88).split(',')[1]}
       note.textContent=mode==='future'?'Scheduling…':mode==='publish'?'Publishing…':'Saving…';
-      const r=await BOLT.api({action:'site_post',brandId:b.id,title:a.title,html:md2html(a.body),excerpt:a.metaDescription||'',slug:a.slug||'',status:mode,when:mode==='future'?when.toISOString():'',imageB64});
-      a.wp=r;await wpSave(b,a);toast(mode==='future'?'Scheduled on your website':mode==='publish'?'Published':'Saved as a draft in WordPress');wpBox(el,b,a,i,n);return true;
+      const r=await BOLT.api({action:'site_post',brandId:b.id,title:a.title,html:md2html(a.body),excerpt:a.metaDescription||'',slug:a.slug||'',keyword:a.primaryKeyword||'',status:mode,when:mode==='future'?when.toISOString():'',imageB64});
+      a.wp=r;await wpSave(b,a);toast(mode==='future'?'Scheduled on your website':mode==='publish'?(s.kind==='github'?'Published. It shows on your site in about a minute.':'Published'):(s.kind==='github'?'Saved as a draft':'Saved as a draft in WordPress'));wpBox(el,b,a,i,n);return true;
     }catch(e){note.textContent='';toast(e.friendly||e.message||'Could not post.',8000);el.querySelectorAll('button').forEach(y=>y.disabled=false);return false}
   };
   el._schedule=()=>run('future');
