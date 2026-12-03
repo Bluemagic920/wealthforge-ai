@@ -261,7 +261,8 @@ const CATALOG_PRODUCTS = [
   'CareFlow',
   'ZEUS ONE',
   'Ironcrest',
-  'ProfitHarbor AI'
+  'ProfitHarbor AI',
+  'Bolt'
 ];
 
 let accessToken = localStorage.getItem('ph_owner_token') || '';
@@ -336,7 +337,10 @@ function filterByTimeframe(rows) {
 }
 
 function renderDashboard() {
-  const rows = filterByTimeframe(allSales);
+  const windowRows = filterByTimeframe(allSales);
+  // Free-trial starts ($0 checkouts) are tracked separately from paid sales.
+  const trials = windowRows.filter((r) => r.status === 'trial');
+  const rows = windowRows.filter((r) => r.status !== 'trial');
   const sortBy = $('sort-by').value;
   const query = $('tx-search').value.trim().toLowerCase();
 
@@ -383,7 +387,7 @@ function renderDashboard() {
   $('kpi-revenue').textContent = money(totalCents);
   $('kpi-revenue-sub').textContent = `${totalUnits} completed payment${totalUnits === 1 ? '' : 's'}`;
   $('kpi-units').textContent = totalUnits.toLocaleString();
-  $('kpi-products-count').textContent = `Across ${activeProducts.length} active product${activeProducts.length === 1 ? '' : 's'}`;
+  $('kpi-products-count').textContent = `Across ${activeProducts.length} active product${activeProducts.length === 1 ? '' : 's'}` + (trials.length ? ` · ${trials.length} free trial${trials.length === 1 ? '' : 's'} started` : '');
   $('kpi-mrr').textContent = money(mrrCents);
   $('kpi-top').textContent = top ? top.name : '—';
   $('kpi-top-sub').textContent = top ? `${money(top.cents)} (${top.units} sold)` : 'No sales in selected window';
