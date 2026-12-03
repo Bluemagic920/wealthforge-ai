@@ -402,7 +402,7 @@ function localSet(k,v){try{localStorage.setItem('ms_'+k,v)}catch{}}
 function toast(t,ms=3200){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',ms)}
 const PLATFORMS=['Instagram','Facebook','LinkedIn','X','TikTok','Google Business'];
 const NORMS={Instagram:'Caption 60-140 words, short lines and line breaks, warm and visual, 5-9 relevant hashtags.',Facebook:'40-90 words, conversational, ask a question or give a clear next step, 0-3 hashtags.',LinkedIn:'90-180 words, insight or lesson first, professional but human, 3 hashtags.',X:'Under 260 characters including hashtags, punchy, 0-2 hashtags.',TikTok:'Caption under 150 characters with a strong hook, 3-5 hashtags; also suggest the on-screen hook text.','Google Business':'80-150 words, local and practical, mention the area if known, no hashtags, end with a clear action.'};
-const TOOLS={social:['Social posts','Posts with images, ready to share'],ads:['Ads','Facebook & Instagram ads with images'],google:['Google ads','Search ad headlines & text'],email:['Emails','A short email series'],blog:['Blog article','An SEO article for your site'],seo:['SEO check','Score a website and get easy fixes'],month:['Plan my month','30 days of posts on a calendar']};
+const TOOLS={social:['Social posts','Posts with images, ready to share'],ads:['Ads','Facebook & Instagram ads with images'],google:['Google ads','Search ad headlines & text'],email:['Emails','A short email series'],blog:['Blog article','An SEO article for your site'],seo:['SEO check','Score a website and get easy fixes'],review:['Reply to a review','Answer a Google review the right way'],month:['Plan my month','30 days of posts on a calendar']};
 
 /* ---------- data ---------- */
 async function boot(){
@@ -486,7 +486,7 @@ async function sendToBuffer(p,b){
   if(future&&!p.now)input.dueAt=when;
   if(svc.includes('facebook'))input.metadata={facebook:{type:'post'}};
   if(svc.includes('instagram'))input.metadata={instagram:{type:'post',shouldShareToFeed:true}};
-  if(svc.includes('google'))input.metadata={google:{type:'whats_new',detailsWhatsNew:{button:'learn_more',link:b.url}}};
+  if(svc.includes('google')){input.text=p.caption||'';const link=/^https?:\/\//i.test(b.url||'')?b.url:(b.url?'https://'+b.url:'');input.metadata={google:{type:'whats_new',detailsWhatsNew:link?{button:'learn_more',link}:{button:'none'}}}}
   const res=payloadOf(await K.mcp.callTool('Buffer','create_post',input,{cache:false}));const bid=res&&(res.id||(res.post&&res.post.id));
   await put('posts',{...p,status:'scheduled',bufferId:bid||'',mediaUrl:saved.url,sentAt:Date.now()});
 }
@@ -853,6 +853,12 @@ function renderIdeas(){
 function chipsHTML(list,sel,attr){return `<div class="chips">${list.map(p=>`<button type="button" class="chip ${sel.includes(p)?'on':''}" data-${attr}="${esc(p)}">${esc(p)}</button>`).join('')}</div>`}
 function renderPanel(){
   const p=$('#panel'),tool=S.tool;const isMonth=tool==='month';
+  if(tool==='review'){const b=brand();p.innerHTML=`<p class="small muted" style="margin:0">Copy a review from your <a href="https://business.google.com/reviews" target="_blank" rel="noopener">Google Business Profile</a>, paste it here, and Bolt writes a reply in ${esc(b.name)}’s voice.</p>
+  <label>The review<textarea id="rvText" rows="5" placeholder="Paste the customer’s review here">${esc(S.rvText||'')}</textarea></label>
+  <div class="f2"><label>Stars<select id="rvStars">${[5,4,3,2,1].map(n=>`<option value="${n}" ${n===(S.rvStars||5)?'selected':''}>${'★'.repeat(n)} (${n})</option>`).join('')}</select></label><label>Customer’s name <span class="muted" style="font-weight:400">(optional)</span><input id="rvName" value="${esc(S.rvName||'')}" placeholder="e.g. Maria"></label></div>
+  <div class="row"><button class="btn go" id="goBtn">Write my reply</button><span id="status" class="muted" role="status"></span></div><div id="rvOut"></div>`;
+    $('#rvText').oninput=e=>S.rvText=e.target.value;$('#rvStars').onchange=e=>S.rvStars=+e.target.value;$('#rvName').oninput=e=>S.rvName=e.target.value;
+    $('#goBtn').onclick=()=>reviewReply(b);if(S.rvOut)showReview();return}
   if(tool==='seo'){const b=brand();p.innerHTML=`<label>Website to check<input id="seoUrl" value="${esc(S.seoUrl||b.url)}" placeholder="yourbusiness.com"></label><p class="small muted" style="margin:0">Checks the page the way Google and AI search tools see it, then gives you a score and easy fixes.</p><div class="row"><button class="btn go" id="goBtn">Check this site</button><span id="status" class="muted" role="status"></span></div>`;
     $('#seoUrl').oninput=e=>S.seoUrl=e.target.value;$('#goBtn').onclick=()=>runSEO($('#seoUrl').value.trim());if(S.busy){$('#goBtn').disabled=true;$('#status').textContent=S.busyText||''}return}
   const countOpts={social:[3,6,9],ads:[3,5],google:[1,2],email:[3,5,7],blog:[1]}[tool]||[3];if(!countOpts.includes(S.count))S.count=countOpts[0];
@@ -908,6 +914,23 @@ async function seoAudit(url){
   ].map(([name,pass,detail,w])=>({name,pass:!!pass,detail,w}));
   const score=Math.round(C.reduce((a,c)=>a+(c.pass?c.w:0),0)/C.reduce((a,c)=>a+c.w,0)*100);
   return {url,score,checks:C,title,desc,h1,headTxt,excerpt:body.slice(0,3000)};
+}
+async function reviewReply(b){
+  const txt=(S.rvText||'').trim(),stars=S.rvStars||5,name=(S.rvName||'').trim();if(!txt)return toast('Paste the review first.');
+  const btn=$('#goBtn');btn.disabled=true;$('#status').textContent='Writing your reply…';
+  try{
+    const r=await ask(`${brief(b)}\n\nTASK: Write the business owner's public reply to this Google review.\nREVIEW (${stars} stars)${name?' by '+name:''}: """${txt.slice(0,3000)}"""\nRules: sound like a real local owner in this brand's voice, not a robot. 30-90 words. ${name?'Use the first name once. ':''}Mention one specific detail from the review. ${stars>=4?'Thank them warmly and invite them back.':'Stay calm and kind, never argue or blame, do not admit legal fault, apologize for their experience, and invite them to contact the business directly to make it right (say "call or message us" without inventing a phone number or email).'} No hashtags, no emojis, no made-up facts or offers. Plain text.\nReply with only JSON: {"reply":"","shorter":"a 1-2 sentence version","tip":"one short tip for the owner about this review"}`,{cache:false});
+    S.rvOut={reply:r.reply||'',shorter:r.shorter||'',tip:r.tip||''};showReview();$('#status').textContent='';
+  }catch(e){$('#status').textContent='';toast(sampleMsg(e),6000)}
+  btn.disabled=false;
+}
+function showReview(){
+  const el=$('#rvOut');if(!el||!S.rvOut)return;const o=S.rvOut;
+  el.innerHTML=`<div class="card" style="display:grid;gap:10px;margin-top:6px"><h2 style="margin:0">Your reply</h2>${[['reply','Full reply'],['shorter','Short version']].filter(([k])=>o[k]).map(([k,l])=>`<div style="display:grid;gap:6px"><b class="small">${l}</b><textarea rows="${k==='reply'?5:3}" data-rv="${k}">${esc(o[k])}</textarea><div><button class="btn sm" data-cp="${k}">Copy</button></div></div>`).join('')}
+  ${o.tip?`<p class="small muted" style="margin:0">Tip: ${esc(o.tip)}</p>`:''}<p class="small muted" style="margin:0">Then open <a href="https://business.google.com/reviews" target="_blank" rel="noopener">your Google reviews</a>, click <b>Reply</b> on this review, and paste.</p><div><button class="btn sm" id="rvAgain">Write another version</button></div></div>`;
+  el.querySelectorAll('[data-rv]').forEach(t=>t.oninput=()=>o[t.dataset.rv]=t.value);
+  el.querySelectorAll('[data-cp]').forEach(x=>x.onclick=async()=>{try{await navigator.clipboard.writeText(o[x.dataset.cp]);toast('Copied. Paste it into Google.')}catch{const t=el.querySelector(`[data-rv="${x.dataset.cp}"]`);t.select();toast('Press Ctrl + C to copy.')}});
+  $('#rvAgain').onclick=()=>reviewReply(brand());
 }
 async function runSEO(url){
   if(!url)return;const b=brand();S.ctl=new AbortController();setBusy(true,'Reading the site…');
