@@ -6,110 +6,142 @@
 <title>Bolt by Zeus One</title>
 <link rel="icon" href="../bolt-logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@900&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700;800;900&display=swap">
 <style>
 /* VOICE: friendly, plain-spoken tool anyone can use; big buttons, one step at a time
    IDEA: a lightning strike: one click, finished marketing lands
    PICTURE: the finished creatives themselves, large, as cards on the counter
-   COLOUR and TYPE: ice ground, deep ink, one electric yellow for the next action; Space Grotesk + Inter
+   COLOUR and TYPE: sky ground, electric blue chrome, sunny yellow for the next action, candy icon tints; Fredoka + Nunito; Bolt the mascot
    LAYOUT: one centered column, a single main action per screen, results as a grid of cards */
-:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--card:light-dark(#ffffff,#0c3242);--ink:light-dark(#06222e,#e6f6fb);--soft:light-dark(#4a6b78,#9cc3d1);--line:light-dark(#b9dbe6,#1d4a5c);--hot:#ffd21f;--hotink:#06222e;--ok:light-dark(#0b7a55,#5fe0b0);--warn:light-dark(#9a5a00,#ffc46b)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#EAF2FF;--card:#ffffff;--ink:#1B2A6B;--soft:#5468A8;--line:#D3E1FB;--blue:#2F5BFF;--bluedeep:#1F43D1;--hot:#FFD21F;--hotdeep:#E0A800;--hotink:#1B2A6B;--ok:#0F8A63;--warn:#B45F00;--pink:#FFE0EA;--pinkink:#C2255C;--mint:#D8F7EC;--mintink:#0F7A58;--grape:#EDE3FF;--grapeink:#6230C9;--sun:#FFF0C7;--sunink:#9A6500;--sky:#DDEBFF;--coral:#FFE3D6;--coralink:#C2410C}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;line-height:1.08;text-wrap:balance;margin:0}
-h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(24px,3vw,32px)}h3{font-size:19px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(30px,4.6vw,46px)}h2{font-size:clamp(22px,2.8vw,28px)}h3{font-size:19px}
+b,strong{font-weight:800}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
-.logo{font:700 20px "Space Grotesk",sans-serif;margin-right:auto;display:flex;gap:8px;align-items:center}
-.logo i{width:22px;height:22px;border-radius:50%;background:var(--hot);display:inline-block}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px max(4vw,16px);background:var(--blue);color:#fff;position:sticky;top:0;z-index:5}
+.top a{color:#fff}
+.logo{margin-right:auto;display:flex;gap:10px;align-items:center}
+.logo .wm{font:600 26px Fredoka,sans-serif;letter-spacing:-.01em}.logo .by{font:700 13px Nunito,sans-serif;color:#DCE6FF}
 nav{display:flex;gap:4px;flex-wrap:wrap}
-nav a{padding:10px 14px;border-radius:999px;text-decoration:none;color:var(--ink);font-weight:600;min-height:44px;display:flex;align-items:center}
-nav a.on{background:var(--ink);color:var(--bg)}
-select,input,textarea{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;font-size:16px;width:100%}
+nav a{padding:8px 16px;border-radius:999px;text-decoration:none;color:#fff;font-weight:800;min-height:44px;display:flex;align-items:center}
+nav a:hover{background:rgba(255,255,255,.14)}
+nav a.on{background:#fff;color:var(--blue)}
+select,input,textarea{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:10px 14px;min-height:46px;font-size:16px;width:100%}
+select:hover,input:hover,textarea:hover{border-color:#B5CCF7}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 4px #2F5BFF22}
 textarea{min-height:120px;resize:vertical}
+.top select{background:rgba(255,255,255,.14);border-color:transparent;color:#fff;font-weight:800}.top select option{color:var(--ink)}
 .brandsel{width:auto;max-width:220px}
-main{max-width:1180px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px) 80px}
-.btn{border:0;border-radius:14px;padding:12px 20px;min-height:48px;font-weight:700;background:var(--card);border:1.5px solid var(--line)}
-.btn.go{background:var(--hot);color:var(--hotink);border-color:var(--hot);font-size:18px;padding:14px 26px}
-.btn.sm{min-height:44px;padding:8px 14px;font-size:14px}
-.btn:disabled{opacity:.5;cursor:default}
-.hero{display:grid;gap:22px;max-width:760px;margin:4vh auto 0;text-align:center}
+main{max-width:1180px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,16px) 96px}
+.btn{border-radius:999px;padding:10px 20px;min-height:46px;font:600 16px Fredoka,Nunito,sans-serif;background:var(--card);color:var(--ink);border:2px solid var(--line);border-bottom-width:4px;transition:transform .08s}
+.btn:hover{border-color:#B5CCF7}
+.btn:active{transform:translateY(2px);border-bottom-width:2px;margin-bottom:2px}
+.btn.go{background:var(--hot);color:var(--hotink);border-color:var(--hot);border-bottom-color:var(--hotdeep);font-size:18px;padding:12px 28px}
+.btn.go:hover{background:#FFDA45}
+.btn.sm{min-height:40px;padding:6px 14px;font-size:15px}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.mascot{display:block;flex:none}
+.hello{display:flex;align-items:center;gap:16px;background:var(--card);border-radius:24px;padding:14px 20px;border:2px solid var(--line)}
+.hello p{margin:2px 0 0;color:var(--soft)}
+.hero{display:grid;gap:22px;max-width:760px;margin:3vh auto 0;text-align:center;justify-items:center}
 .hero p{font-size:19px;color:var(--soft);margin:0}
-.bigform{display:flex;gap:10px;flex-wrap:wrap}
-.bigform input{flex:1 1 280px;font-size:19px;min-height:60px;border-radius:16px;border-width:2px}
-.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;text-align:left;margin-top:12px}
-.steps div{background:var(--card);border-radius:16px;padding:16px;border:1px solid var(--line)}
-.steps b{display:block;font:700 28px "Space Grotesk";color:var(--hot)}
-.progress{background:var(--card);border-radius:18px;padding:22px;border:1px solid var(--line);text-align:left;display:grid;gap:10px}
-.progress li{list-style:none;color:var(--soft)}.progress li.done{color:var(--ink)}.progress li.done::before{content:"✓ ";color:var(--ok);font-weight:700}.progress li.now{color:var(--ink);font-weight:700}.progress li.now::before{content:"• ";color:var(--hot)}
-.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--hot);width:0;transition:width .4s}
-.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(16px,2.5vw,26px)}
+.bigform{display:flex;gap:10px;flex-wrap:wrap;width:100%}
+.bigform input{flex:1 1 280px;font-size:19px;min-height:60px;border-radius:999px;padding:12px 22px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;text-align:left;margin-top:12px;width:100%}
+.steps div{background:var(--card);border-radius:20px;padding:16px;border:2px solid var(--line)}
+.steps b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--hot);font:600 18px Fredoka,Nunito,sans-serif;margin-bottom:6px}
+.progress{background:var(--card);border-radius:22px;padding:22px;border:2px solid var(--line);text-align:left;display:grid;gap:10px;width:100%}
+.progress li{list-style:none;color:var(--soft)}.progress li.done{color:var(--ink)}.progress li.done::before{content:"✓ ";color:var(--ok);font-weight:900}.progress li.now{color:var(--ink);font-weight:800}.progress li.now::before{content:"• ";color:var(--blue)}
+.bar{height:10px;background:var(--sky);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue);width:0;transition:width .4s;border-radius:9px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:clamp(16px,2.5vw,26px)}
 .learned{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;align-items:start}
-.sw{display:flex;gap:8px;flex-wrap:wrap}.sw span{width:40px;height:40px;border-radius:12px;border:1px solid var(--line)}
+.sw{display:flex;gap:8px;flex-wrap:wrap}.sw span{width:40px;height:40px;border-radius:12px;border:2px solid var(--line)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600;font-size:15px}
-.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.tag{display:inline-block;background:var(--bg);border-radius:999px;padding:3px 10px;font-size:13px;margin:2px 4px 2px 0}
-.thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:12px;border:1px solid var(--line);background:#fff}
+.chip{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:7px 16px;min-height:42px;font-weight:800;font-size:15px}
+.chip:hover{border-color:#B5CCF7}
+.chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.tag{display:inline-block;background:var(--sky);color:var(--ink);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700;margin:2px 4px 2px 0}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:14px;border:2px solid var(--line);background:#fff}
 .choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.choice button{text-align:left;padding:20px;border-radius:18px;border:2px solid var(--line);background:var(--card);min-height:120px}
-.choice button b{display:block;font:700 20px "Space Grotesk";margin-bottom:6px}
-.choice button.on{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--hot) 25%,transparent)}
+.choice button{text-align:left;padding:20px;border-radius:22px;border:2px solid var(--line);background:var(--card);min-height:120px}
+.choice button b{display:block;font:600 20px Fredoka,Nunito,sans-serif;margin-bottom:6px}
+.choice button.on{border-color:var(--blue);background:var(--sky)}
 .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.tile{border:2px solid var(--line);background:var(--card);border-radius:18px;padding:18px 14px;text-align:left;min-height:118px;display:flex;flex-direction:column;justify-content:space-between}
-.tile b{font:700 19px "Space Grotesk"}.tile small{color:var(--soft);font-size:14px}
-.tile.on{border-color:var(--ink);background:color-mix(in srgb,var(--hot) 10%,var(--card))}
-.panel{display:grid;gap:14px;margin-top:16px}
+.tile{border:2px solid var(--line);background:var(--card);border-radius:22px;padding:14px 16px;text-align:left;min-height:84px;display:flex;gap:14px;align-items:center;transition:transform .12s,border-color .12s}
+.tile:hover{border-color:#B5CCF7;transform:translateY(-2px)}
+.tile .ico{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;flex:none}
+.tile .ico svg{width:26px;height:26px}
+.tile b{display:block;font:600 18px Fredoka,Nunito,sans-serif}.tile small{color:var(--soft);font-size:14px;font-weight:700}
+.tile.on{background:var(--blue);border-color:var(--blue);color:#fff}.tile.on small{color:#DCE6FF}.tile.on .ico{background:var(--hot)!important;color:var(--hotink)!important}
+.panel{display:grid;gap:14px;margin-top:4px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:20px}
-.post{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
-.post canvas{width:100%;height:auto;display:block;background:var(--line)}
+.post{background:var(--card);border:2px solid var(--line);border-radius:24px;overflow:hidden;display:flex;flex-direction:column}
+.post canvas{width:100%;height:auto;display:block;background:var(--sky)}
 .post .body{padding:14px 16px;display:grid;gap:8px;flex:1}
 .post .cap{white-space:pre-wrap;font-size:15px;max-height:220px;overflow:auto}
 .post .acts{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px 16px}
-.plat{font-size:13px;font-weight:700;color:var(--soft)}
+.plat{font-size:13px;font-weight:800;color:var(--blue)}
 .muted{color:var(--soft)}.small{font-size:14px}
 .warn{color:var(--warn)}.okc{color:var(--ok)}
-.note{background:color-mix(in srgb,var(--hot) 12%,var(--card));border:1px solid color-mix(in srgb,var(--hot) 40%,var(--line));border-radius:14px;padding:12px 16px}
-.long{white-space:pre-wrap;font-size:15px;background:var(--bg);border-radius:12px;padding:14px;max-height:520px;overflow:auto}
+.note{background:var(--sun);border:2px solid #FBE08A;border-radius:18px;padding:12px 16px}
+.long{white-space:pre-wrap;font-size:15px;background:var(--bg);border-radius:16px;padding:14px;max-height:520px;overflow:auto}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px}
-.cal .dh{font-size:13px;font-weight:700;color:var(--soft);padding:4px}
-.day{background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:110px;padding:6px;display:flex;flex-direction:column;gap:4px}
-.day.off{opacity:.35}.day.today{border:2px solid var(--ink)}
-.day .n{font-size:13px;font-weight:700}
-.pc{border:0;text-align:left;border-radius:8px;padding:5px 7px;font-size:12px;line-height:1.3;background:var(--bg);min-height:32px;border-left:4px solid var(--warn)}
-.pc.approved{border-left-color:var(--ok)}
-.legend{display:flex;gap:16px;font-size:14px;flex-wrap:wrap}.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--warn)}.legend .a::before{background:var(--ok)}
-.modal{position:fixed;inset:0;background:rgba(3,20,28,.55);display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;z-index:20;overflow:auto}
+.cal .dh{font-size:13px;font-weight:800;color:var(--soft);padding:4px}
+.day{background:var(--card);border:2px solid var(--line);border-radius:14px;min-height:110px;padding:6px;display:flex;flex-direction:column;gap:4px}
+.day.off{opacity:.4}.day.today{border-color:var(--blue);box-shadow:0 0 0 3px #2F5BFF22}
+.day .n{font:600 14px Fredoka,Nunito,sans-serif}
+.pc{border:0;text-align:left;border-radius:10px;padding:5px 7px;font-size:12px;font-weight:700;line-height:1.3;background:var(--sun);min-height:32px;border-left:4px solid #F0B400}
+.pc.approved{background:var(--mint);border-left-color:var(--ok)}
+.legend{display:flex;gap:16px;font-size:14px;font-weight:700;flex-wrap:wrap}.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;background:#F0B400}.legend .a::before{background:var(--ok)}
+.modal{position:fixed;inset:0;background:rgba(27,42,107,.45);display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;z-index:20;overflow:auto}
 .modal.open{display:flex}
-.sheet{background:var(--card);border-radius:22px;max-width:980px;width:100%;padding:clamp(16px,3vw,28px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
-.sheet canvas{width:100%;height:auto;border-radius:14px;background:var(--line)}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;z-index:30;display:none;max-width:90vw}
+.sheet{background:var(--card);border-radius:28px;max-width:980px;width:100%;padding:clamp(16px,3vw,28px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+.sheet canvas{width:100%;height:auto;border-radius:18px;background:var(--sky)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font-weight:800;z-index:30;display:none;max-width:90vw}
 .blist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:16px}
-.bcard{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:8px}
-.bcard.on{border-color:var(--ink)}
-details{border-top:1px solid var(--line);padding:12px 0}summary{font-weight:700;cursor:pointer;min-height:36px;display:flex;align-items:center}
+.bcard{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px;display:grid;gap:8px}
+.bcard.on{border-color:var(--blue);background:var(--sky)}
+details{border-top:2px solid var(--line);padding:12px 0}summary{font:600 17px Fredoka,Nunito,sans-serif;cursor:pointer;min-height:36px;display:flex;align-items:center}
 .f2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-label{display:grid;gap:4px;font-size:14px;font-weight:600}
+label{display:grid;gap:4px;font-size:14px;font-weight:800}
 .colors{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.colors input{padding:2px;height:48px}
-.pc.scheduled{border-left-color:#2f6bff}.legend .s::before{background:#2f6bff}
-.score{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.score b{font:700 72px "Space Grotesk";line-height:1}
-.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}.checks div{background:var(--bg);border-radius:12px;padding:10px 12px;font-size:14px}.checks div b{display:block}
-.pass b::before{content:"✓ ";color:var(--ok)}.fail b::before{content:"✗ ";color:#d33}
-.fix{border-left:4px solid var(--line);padding:4px 0 4px 12px}.fix.High{border-color:#d33}.fix.Medium{border-color:var(--warn)}
-.ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.idea{background:var(--bg);border-radius:14px;padding:12px;display:grid;gap:6px;align-content:start}
-.lead{display:grid;gap:10px}.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-weight:700;font-size:14px;background:var(--bg)}
+.pc.scheduled{background:var(--sky);border-left-color:var(--blue)}.legend .s::before{background:var(--blue)}
+.score{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.score b{font:600 72px Fredoka,Nunito,sans-serif;line-height:1;color:var(--blue)}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}.checks div{background:var(--bg);border-radius:14px;padding:10px 12px;font-size:14px}.checks div b{display:block}
+.pass b::before{content:"✓ ";color:var(--ok)}.fail b::before{content:"✗ ";color:#D92D2D}
+.fix{border-left:4px solid var(--line);padding:4px 0 4px 12px}.fix.High{border-color:#D92D2D}.fix.Medium{border-color:#F0B400}
+.ideas{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.idea{background:var(--bg);border-radius:18px;padding:12px;display:grid;gap:6px;align-content:start}
+.lead{display:grid;gap:10px}.badge{display:inline-block;border-radius:999px;padding:2px 12px;font-weight:800;font-size:14px;background:var(--sky)}
+.askb{position:fixed;right:18px;bottom:18px;z-index:25;display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--line);border-bottom-width:4px;border-radius:999px;padding:4px 16px 4px 6px;font:600 16px Fredoka,Nunito,sans-serif;color:var(--ink)}
+.askb:hover{border-color:var(--blue)}
+.askp{position:fixed;right:18px;bottom:18px;z-index:26;width:min(380px,calc(100vw - 24px));height:min(560px,calc(100vh - 100px));background:#fff;border-radius:26px;border:2px solid var(--line);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(27,42,107,.25)}
+.askp header{background:var(--blue);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 14px}
+.askp header b{font:600 19px Fredoka,Nunito,sans-serif;flex:1}
+.askp header button{background:rgba(255,255,255,.16);border:0;color:#fff;border-radius:999px;width:36px;height:36px;font-size:20px;line-height:1}
+.askl{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
+.msg{max-width:86%;padding:9px 13px;border-radius:18px;font-size:15px;white-space:pre-wrap}
+.msg.b{background:#fff;border:2px solid var(--line);align-self:flex-start;border-bottom-left-radius:6px}
+.msg.u{background:var(--blue);color:#fff;align-self:flex-end;border-bottom-right-radius:6px}
+.asks{display:flex;gap:6px;flex-wrap:wrap}
+.askf{display:flex;gap:8px;padding:10px;border-top:2px solid var(--line)}
+.askf input{border-radius:999px;min-height:44px}
+.askf button{flex:none}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.bob{animation:bob 2.6s ease-in-out infinite}
 @media(max-width:900px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.learned,.sheet{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.steps,.choice,.f2{grid-template-columns:minmax(0,1fr)}.cal{grid-template-columns:minmax(0,1fr)}.cal .dh,.day.empty{display:none}.day{min-height:0}.colors{grid-template-columns:repeat(3,minmax(0,1fr))}.brandsel{max-width:150px}}
-@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+@media(max-width:600px){.tiles{grid-template-columns:minmax(0,1fr)}.steps,.choice,.f2{grid-template-columns:minmax(0,1fr)}.cal{grid-template-columns:minmax(0,1fr)}.cal .dh,.day.empty{display:none}.day{min-height:0}.colors{grid-template-columns:repeat(3,minmax(0,1fr))}.brandsel{max-width:150px}.hello{padding:12px}}
+@media(prefers-reduced-motion:reduce){.bar i,.tile,.btn{transition:none}.bob{animation:none}}
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="logo"><svg width="34" height="34" viewBox="0 0 200 200" role="img" aria-label="Bolt logo"><rect x="4" y="4" width="192" height="192" rx="46" fill="#ffd21f"/><path fill="#0b1b3a" fill-rule="evenodd" d="M46 28H114C142 28 156 44 156 66C156 82 148 92 135 97C152 102 162 115 162 134C162 158 145 172 116 172H46ZM80 56V86H108C119 86 124 80 124 71C124 62 119 56 108 56ZM80 112V144H112C124 144 129 137 129 128C129 119 124 112 112 112Z"/><path d="M118 8 L74 104 H102 L84 192 L136 92 H108 L130 8 Z" fill="#ffd21f"/></svg><span style="font:900 22px Archivo,sans-serif;letter-spacing:-.5px">Bolt</span> <span style="font:500 14px Inter;color:var(--soft)">by Zeus One</span></div>
+  <div class="logo"><svg width="34" height="34" viewBox="0 0 200 200" role="img" aria-label="Bolt logo"><rect x="4" y="4" width="192" height="192" rx="46" fill="#ffd21f"/><path fill="#0b1b3a" fill-rule="evenodd" d="M46 28H114C142 28 156 44 156 66C156 82 148 92 135 97C152 102 162 115 162 134C162 158 145 172 116 172H46ZM80 56V86H108C119 86 124 80 124 71C124 62 119 56 108 56ZM80 112V144H112C124 144 129 137 129 128C129 119 124 112 112 112Z"/><path d="M118 8 L74 104 H102 L84 192 L136 92 H108 L130 8 Z" fill="#ffd21f"/></svg><span class="wm">Bolt</span><span class="by">by Zeus One</span></div>
   <select id="brandSel" class="brandsel" aria-label="Brand"></select>
   <nav><a href="#create" data-v="create">Create</a><a href="#calendar" data-v="calendar">Calendar</a><a href="#leads" data-v="leads">Find clients</a><a href="#brands" data-v="brands">Brands</a></nav>
 </header>
@@ -121,19 +153,20 @@ label{display:grid;gap:4px;font-size:14px;font-weight:600}
 .gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:20px;overflow:auto}
 .gate[hidden],.gate [hidden]{display:none!important}
 .plgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.pl{border:2px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:10px;align-content:start}.pl ul{margin:0;padding-left:18px;display:grid;gap:4px}
-.gate .box{background:var(--card);border-radius:22px;padding:28px;width:min(420px,100%);display:grid;gap:14px;box-shadow:0 10px 40px #0002}
+.gate{background:var(--blue)}.gate .box{background:var(--card);border-radius:30px;padding:30px;width:min(430px,100%);display:grid;gap:14px;border-bottom:6px solid #C9D9FF;position:relative;margin-top:60px}.gate .box>.mascot{position:absolute;top:-62px;right:26px}
 .gate h1{font-size:30px}.gate label{display:grid;gap:6px;font-weight:600}
-.gate input{font:inherit;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
-.gate .go{font:inherit;font-weight:700;padding:13px;border-radius:999px;border:0;background:var(--hot);color:var(--hotink);cursor:pointer}
+.gate input{font:inherit;padding:12px 16px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.gate .go{font:600 18px Fredoka,sans-serif;padding:13px;border-radius:999px;border:0;border-bottom:4px solid var(--hotdeep);background:var(--hot);color:var(--hotink);cursor:pointer}
 .gate .go[disabled]{opacity:.6}.gate .links{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:15px}
 .gate a{color:inherit;font-weight:600}.gate .msg{min-height:22px;font-size:15px;color:var(--warn)}
-.acct{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px}.acct button{font:inherit;font-size:14px;font-weight:600;border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}
+.acct{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#DCE6FF}.acct button{font:600 14px Fredoka,sans-serif;border:0;background:#fff;color:var(--blue);border-radius:999px;padding:6px 14px;cursor:pointer}.acct button:hover{background:#FFD21F;color:var(--ink)}.pl{background:var(--card)}
 </style>
 <div class="gate" id="gate" hidden>
   <form class="box" id="gateForm" autocomplete="on">
-    <div class="logo" style="display:flex;align-items:center;gap:10px"><svg width="40" height="40" viewBox="0 0 200 200" aria-hidden="true"><rect x="4" y="4" width="192" height="192" rx="46" fill="#ffd21f"/><path fill="#0b1b3a" fill-rule="evenodd" d="M46 28H114C142 28 156 44 156 66C156 82 148 92 135 97C152 102 162 115 162 134C162 158 145 172 116 172H46ZM80 56V86H108C119 86 124 80 124 71C124 62 119 56 108 56ZM80 112V144H112C124 144 129 137 129 128C129 119 124 112 112 112Z"/><path fill="#ffd21f" d="M118 8L74 104H102L84 192L136 92H108L130 8Z"/></svg><b style="font-family:'Space Grotesk';font-size:22px">Bolt</b></div>
+    <svg class="mascot bob" viewBox="0 0 120 130" width="96" height="104" aria-hidden="true"><path d="M66 6 L24 70 L52 70 L40 124 L96 50 L66 50 L80 6 Z" fill="#FFD21F" stroke="#FFD21F" stroke-width="12" stroke-linejoin="round"/><path d="M66 6 L24 70 L52 70 L40 124 L96 50 L66 50 L80 6 Z" fill="none" stroke="#F2B200" stroke-width="2.5" stroke-linejoin="round" opacity=".55"/><ellipse cx="46" cy="58" rx="5" ry="3" fill="#FF8FB1"/><ellipse cx="80" cy="56" rx="5" ry="3" fill="#FF8FB1"/><ellipse cx="54" cy="44" rx="6" ry="8" fill="#1B2A6B"/><ellipse cx="72" cy="44" rx="6" ry="8" fill="#1B2A6B"/><circle cx="56" cy="41" r="2.2" fill="#fff"/><circle cx="74" cy="41" r="2.2" fill="#fff"/><path d="M57 57 Q63 64 69 57" fill="none" stroke="#1B2A6B" stroke-width="3" stroke-linecap="round"/></svg>
+    <div class="logo" style="display:flex;align-items:center;gap:10px"><svg width="40" height="40" viewBox="0 0 200 200" aria-hidden="true"><rect x="4" y="4" width="192" height="192" rx="46" fill="#ffd21f"/><path fill="#0b1b3a" fill-rule="evenodd" d="M46 28H114C142 28 156 44 156 66C156 82 148 92 135 97C152 102 162 115 162 134C162 158 145 172 116 172H46ZM80 56V86H108C119 86 124 80 124 71C124 62 119 56 108 56ZM80 112V144H112C124 144 129 137 129 128C129 119 124 112 112 112Z"/><path fill="#ffd21f" d="M118 8L74 104H102L84 192L136 92H108L130 8Z"/></svg><b style="font:600 26px Fredoka,sans-serif">Bolt</b></div>
     <h1 id="gateTitle">Sign in</h1>
-    <p class="muted" id="gateSub" style="margin:0">One click and your marketing strikes.</p>
+    <p class="muted" id="gateSub" style="margin:0">Hi! Sign in and let’s make some marketing.</p>
     <label>Email<input type="email" id="gEmail" required autocomplete="email"></label>
     <label id="gPassWrap">Password<input type="password" id="gPass" minlength="8" autocomplete="current-password"></label>
     <button class="go" id="gGo" type="submit">Sign in</button>
@@ -402,6 +435,26 @@ function localSet(k,v){try{localStorage.setItem('ms_'+k,v)}catch{}}
 function toast(t,ms=3200){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',ms)}
 const PLATFORMS=['Instagram','Facebook','LinkedIn','X','TikTok','Google Business'];
 const NORMS={Instagram:'Caption 60-140 words, short lines and line breaks, warm and visual, 5-9 relevant hashtags.',Facebook:'40-90 words, conversational, ask a question or give a clear next step, 0-3 hashtags.',LinkedIn:'90-180 words, insight or lesson first, professional but human, 3 hashtags.',X:'Under 260 characters including hashtags, punchy, 0-2 hashtags.',TikTok:'Caption under 150 characters with a strong hook, 3-5 hashtags; also suggest the on-screen hook text.','Google Business':'80-150 words, local and practical, mention the area if known, no hashtags, end with a clear action.'};
+const MASCOT_PATH='M66 6 L24 70 L52 70 L40 124 L96 50 L66 50 L80 6 Z';
+function mascot(mood='ready',w=64,cls=''){
+  const face={
+    ready:'<ellipse cx="54" cy="44" rx="6" ry="8" fill="#1B2A6B"/><ellipse cx="72" cy="44" rx="6" ry="8" fill="#1B2A6B"/><circle cx="56" cy="41" r="2.2" fill="#fff"/><circle cx="74" cy="41" r="2.2" fill="#fff"/><path d="M57 57 Q63 64 69 57" fill="none" stroke="#1B2A6B" stroke-width="3" stroke-linecap="round"/>',
+    work:'<path d="M50 46 Q55 41 60 46" fill="none" stroke="#1B2A6B" stroke-width="3.5" stroke-linecap="round"/><path d="M67 46 Q72 41 77 46" fill="none" stroke="#1B2A6B" stroke-width="3.5" stroke-linecap="round"/><circle cx="63" cy="59" r="3.5" fill="#1B2A6B"/><g transform="rotate(35 100 80)"><rect x="92" y="62" width="10" height="34" rx="3" fill="#2F5BFF"/><path d="M92 96 L97 106 L102 96 Z" fill="#1B2A6B"/></g><circle cx="22" cy="30" r="4" fill="#7DE3C3"/><circle cx="104" cy="22" r="3" fill="#FF8FB1"/>',
+    yay:'<path d="M50 45 L55 40 L60 45" fill="none" stroke="#1B2A6B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M67 45 L72 40 L77 45" fill="none" stroke="#1B2A6B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M55 55 Q63 68 71 55 Z" fill="#1B2A6B"/><path d="M14 20 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" fill="#2F5BFF"/><path d="M100 84 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z" fill="#7DE3C3"/><path d="M104 12 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" fill="#FF8FB1"/>'
+  }[mood]||'';
+  return `<svg class="mascot ${cls}" viewBox="0 0 120 130" width="${w}" height="${Math.round(w*130/120)}" aria-hidden="true"><path d="${MASCOT_PATH}" fill="#FFD21F" stroke="#FFD21F" stroke-width="12" stroke-linejoin="round"/><path d="${MASCOT_PATH}" fill="none" stroke="#F2B200" stroke-width="2.5" stroke-linejoin="round" opacity=".55"/><ellipse cx="46" cy="58" rx="5" ry="3" fill="#FF8FB1"/><ellipse cx="80" cy="56" rx="5" ry="3" fill="#FF8FB1"/>${face}</svg>`;
+}
+const ICON={
+  social:'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 8"/>',
+  ads:'<path d="M4 10v4h3l7 4V6l-7 4H4z"/><path d="M18 9a4 4 0 0 1 0 6"/>',
+  email:'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/>',
+  blog:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+  seo:'<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  review:'<path d="M12 3l2.8 5.9 6.2.7-4.6 4.4 1.2 6.3L12 17.2l-5.6 3.1 1.2-6.3L3 9.6l6.2-.7z"/>',
+  month:'<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>'
+};
+const ICON_TINT={social:['var(--sun)','var(--sunink)'],ads:['var(--pink)','var(--pinkink)'],email:['var(--mint)','var(--mintink)'],blog:['var(--grape)','var(--grapeink)'],seo:['var(--sky)','var(--blue)'],review:['var(--coral)','var(--coralink)'],month:['var(--mint)','var(--mintink)']};
+const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]||ICON.social}</svg>`;
 const TOOLS={social:['Social posts','Posts with images, ready to share'],ads:['Ads','Facebook & Instagram ads with images'],google:['Google ads','Search ad headlines & text'],email:['Emails','A short email series'],blog:['Blog article','An SEO article for your site'],seo:['SEO check','Score a website and get easy fixes'],review:['Reply to a review','Answer a Google review the right way'],month:['Plan my month','30 days of posts on a calendar']};
 
 /* ---------- data ---------- */
@@ -773,7 +826,7 @@ function promptFor(tool,b,{topic,count,platforms}){
 
 /* ---------- views ---------- */
 function refresh(){
-  if(!S.loaded)return;
+  if(!S.loaded)return;askBolt();
   const sel=$('#brandSel');sel.innerHTML=S.brands.length?S.brands.map(b=>`<option value="${esc(b.id)}" ${b.id===brand()?.id?'selected':''}>${esc(b.name)}</option>`).join('')+'<option value="__new">+ Add a brand</option>':'<option>No brand yet</option>';
   sel.disabled=!S.brands.length;
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===S.view));
@@ -789,7 +842,7 @@ function refresh(){
 function viewOnboard(app){
   const o=S.onboard||{stage:'start'};
   if(o.stage==='working'){
-    app.innerHTML=`<section class="hero"><h1>Learning ${esc(new URL(o.url).hostname)}</h1><p>This takes about a minute. You can watch it work.</p>
+    app.innerHTML=`<section class="hero">${mascot('work',96,'bob')}<h1>Learning ${esc(new URL(o.url).hostname)}</h1><p>This takes about a minute. You can watch it work.</p>
     <div class="progress"><div class="bar"><i style="width:${Math.round((o.at+.5)/o.steps.length*100)}%"></i></div><ul style="margin:0;padding:0;display:grid;gap:6px">${o.steps.map((s,i)=>`<li class="${i<o.at?'done':i===o.at?'now':''}">${esc(s)}</li>`).join('')}</ul></div></section>`;return;
   }
   if(o.stage==='review'){
@@ -803,7 +856,7 @@ function viewOnboard(app){
     app.querySelectorAll('[data-mode]').forEach(x=>x.onclick=async()=>{await put('brands',{...b,mode:x.dataset.mode});toast(x.dataset.mode==='auto'?'Posts will be approved automatically.':'You’ll approve each post.')});
     $('#startBtn').onclick=()=>{S.onboard=null;go('create')};$('#fixBtn').onclick=()=>{S.onboard=null;go('brands')};return;
   }
-  app.innerHTML=`<section class="hero"><h1>One click and your marketing strikes.</h1><p>Paste a website. Bolt learns the brand, grabs the product photos, and makes posts, ads and emails that sound like them.</p>
+  app.innerHTML=`<section class="hero">${mascot('yay',110,'bob')}<h1>Hi, I’m Bolt. Show me a website.</h1><p>Paste a website. Bolt learns the brand, grabs the product photos, and makes posts, ads and emails that sound like them.</p>
   ${o.stage==='error'?`<div class="note">${esc(o.msg)}</div>`:''}
   <form class="bigform" id="urlForm"><input id="urlIn" placeholder="yourbusiness.com" autocomplete="url" value="${esc(o.url||'')}" aria-label="Website address" required><button class="btn go">Learn this brand</button></form>
   ${S.noSave?'<p class="small warn">Saving is off in this view. Open this page in Claude while signed in to keep your work.</p>':''}
@@ -831,8 +884,8 @@ function renderTour(){
 }
 function viewCreate(app){
   const b=brand();
-  app.innerHTML=`<section style="display:grid;gap:18px"><div><p class="muted" style="margin:0 0 4px">Making marketing for <b>${esc(b.name)}</b></p><h1>What do you want to make?</h1></div>
-  <div class="tiles">${Object.entries(TOOLS).filter(([k])=>k!=='google').map(([k,[t,s]])=>`<button class="tile ${S.tool===k?'on':''}" data-tool="${k}"><b>${t}</b><small>${s}</small></button>`).join('')}</div>
+  app.innerHTML=`<section style="display:grid;gap:18px"><div class="hello">${mascot('ready',72,'bob')}<div><h1 style="font-size:clamp(24px,3.4vw,34px)">Hi! What should we make for ${esc(b.name)}?</h1><p>Pick one and I’ll do the rest.</p></div></div>
+  <div class="tiles">${Object.entries(TOOLS).filter(([k])=>k!=='google').map(([k,[t,s]])=>`<button class="tile ${S.tool===k?'on':''}" data-tool="${k}"><span class="ico" style="background:${(ICON_TINT[k]||[])[0]};color:${(ICON_TINT[k]||[])[1]}">${icon(k)}</span><span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div>
   <div id="tour"></div><div class="card panel" id="panel"></div><div id="out"></div><div id="ideasBox"></div><div id="savedStrip"></div></section>`;
   app.querySelectorAll('[data-tool]').forEach(x=>x.onclick=()=>{S.tool=x.dataset.tool;S.results=null;app.dataset.v='';refresh()});
   renderPanel();renderResults();renderSavedStrip();renderIdeas();renderTour();
@@ -914,6 +967,47 @@ async function seoAudit(url){
   ].map(([name,pass,detail,w])=>({name,pass:!!pass,detail,w}));
   const score=Math.round(C.reduce((a,c)=>a+(c.pass?c.w:0),0)/C.reduce((a,c)=>a+c.w,0)*100);
   return {url,score,checks:C,title,desc,h1,headTxt,excerpt:body.slice(0,3000)};
+}
+
+/* ---------- Ask Bolt helper ---------- */
+const HELP_GUIDE=`Bolt is an AI marketing app by Zeus One for small businesses and agencies. Screens (top menu): Create, Calendar, Find clients, Brands. Settings and Sign out are top right on the website.
+- Start: add a brand by pasting its website; Bolt learns the voice, colors, fonts, products and photos. Switch brands with the brand dropdown at the top. Brands > a brand lets you edit details, upload a logo and photos, pick social accounts, and choose "I approve each post" or "Post automatically".
+- Create tiles: Social posts (pick platforms Instagram, Facebook, LinkedIn, X, TikTok, Google Business; 3, 6 or 9 posts with images), Ads (Facebook and Instagram, or Google search ads), Emails (a short series), Blog article (SEO article), SEO check (score a website, easy fixes, tips for Google and AI search), Reply to a review (paste a Google review, pick stars, copy the reply into Google), Plan my month (30 days of posts on the calendar). Today's ideas gives fresh ideas daily.
+- Open any post to edit the caption, change the image (Try another layout / Try another photo / AI image), set the date and time under "When to post", then "Approve & schedule" or "Post now". "Make a video (Reels/TikTok)" makes a 12-second vertical video you can download or send to Instagram, Facebook or TikTok.
+- Posting works through Buffer (free plan: 3 accounts, 10 scheduled posts at a time). Setup: in Buffer go to Settings > API, create a key named Bolt, paste it in Bolt's Settings. Connect social accounts at publish.buffer.com (Manage Channels), then in Bolt go to Brands > Social accounts > Load my Buffer accounts and pick each account. Google Business Profile can be connected in Buffer too (images only, no video).
+- Calendar shows posts by day: yellow = needs your OK, green = approved, blue = scheduled in Buffer. Click a post to edit, pull it back, or reschedule.
+- Find clients: type a kind of business and a city to find local businesses, tick up to 5, then "Check selected & write emails"; or paste website addresses. Bolt checks each site and writes a short, honest pitch email for the offer you type in "What you offer". Agency plan only.
+- Plans: Starter $29/mo (1 brand), Agency $79/mo (10 brands, Find clients), both with a 7-day free trial; Done-For-You $299/mo. Monthly AI allowances reset on the 1st. Billing is under Billing at the top right (change card, cancel, invoices).
+- Can't do yet: post to blogs/WordPress automatically (coming soon), reply to Google reviews automatically, send emails for you (copy them into your email tool).`;
+const ASK={open:false,busy:false,msgs:[]};
+function askBolt(){
+  let b=$('#askBtn');if(!b){b=document.createElement('button');b.id='askBtn';b.className='askb';b.innerHTML=mascot('ready',40)+'Ask Bolt';document.body.appendChild(b);b.onclick=()=>{ASK.open=true;askRender();setTimeout(()=>$('#askIn')?.focus(),0)}}
+  b.hidden=ASK.open;let p=$('#askPanel');
+  if(!ASK.open){if(p)p.remove();return}
+  if(!p){p=document.createElement('section');p.id='askPanel';p.className='askp';p.setAttribute('aria-label','Ask Bolt');document.body.appendChild(p)}
+  return p;
+}
+function askRender(){
+  const p=askBolt();if(!p)return;
+  const starters=['How do I connect Instagram?','How do I schedule a post?','What does Find clients do?','How do I make a video?'];
+  p.innerHTML=`<header>${mascot(ASK.busy?'work':'ready',38)}<b>Ask Bolt</b><button id="askX" aria-label="Close">×</button></header>
+  <div class="askl" id="askL"><div class="msg b">Hi! I’m Bolt. Ask me anything about using Bolt, or what to post next.</div>${ASK.msgs.map(m=>`<div class="msg ${m.who}">${esc(m.text)}${m.go?`<div style="margin-top:8px"><button class="btn sm" data-go="${esc(m.go)}">${esc({create:'Open Create',calendar:'Open Calendar',leads:'Open Find clients',brands:'Open Brands',settings:'Open Settings'}[m.go]||'Open')}</button></div>`:''}</div>`).join('')}
+  ${ASK.busy?'<div class="msg b">Thinking…</div>':''}${ASK.msgs.length?'':`<div class="asks">${starters.map(q=>`<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}</div>
+  <form class="askf" id="askF"><input id="askIn" placeholder="Type your question" aria-label="Your question" autocomplete="off"><button class="btn go sm" ${ASK.busy?'disabled':''}>Send</button></form>`;
+  const l=$('#askL');l.scrollTop=l.scrollHeight;
+  $('#askX').onclick=()=>{ASK.open=false;askBolt()};
+  $('#askF').onsubmit=e=>{e.preventDefault();askSend($('#askIn').value)};
+  p.querySelectorAll('[data-q]').forEach(x=>x.onclick=()=>askSend(x.dataset.q));
+  p.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>{const g=x.dataset.go;if(g==='settings'){if(window.BOLT&&BOLT.openSettings)BOLT.openSettings()}else go(g)});
+}
+async function askSend(q){
+  q=String(q||'').trim();if(!q||ASK.busy)return;ASK.msgs.push({who:'u',text:q});ASK.busy=true;askRender();
+  const b=brand();const hist=ASK.msgs.slice(-8).map(m=>(m.who==='u'?'Customer: ':'Bolt: ')+m.text).join('\n');
+  try{
+    const r=await ask(`You are Bolt, the friendly lightning-bolt helper inside the Bolt marketing app. Answer the customer's latest question using the app guide. Be warm, short and plain (2-6 short sentences or a few numbered steps). Never invent features, prices or settings that aren't in the guide; if something isn't possible, say so kindly and suggest the closest option. If they ask for marketing advice, give practical tips for their business. If the question needs a human (refunds, account problems, bugs), tell them to contact Zeus One support through the contact page on profitharborai.com.\n\nAPP GUIDE:\n${HELP_GUIDE}\n\n${b?`CURRENT BRAND: ${b.name}${b.industry?' ('+b.industry+')':''}\n`:''}CHAT SO FAR:\n${hist}\n\nReply with only JSON: {"answer":"","go":"create|calendar|leads|brands|settings or empty if no screen fits"}`,{cache:false});
+    ASK.msgs.push({who:'b',text:String(r.answer||'Sorry, I didn’t catch that. Try asking another way.'),go:['create','calendar','leads','brands','settings'].includes(r.go)?r.go:''});
+  }catch(e){ASK.msgs.push({who:'b',text:sampleMsg(e)})}
+  ASK.busy=false;askRender();
 }
 async function reviewReply(b){
   const txt=(S.rvText||'').trim(),stars=S.rvStars||5,name=(S.rvName||'').trim();if(!txt)return toast('Paste the review first.');
@@ -1181,7 +1275,7 @@ async function copyToWeb(btn,note){
 function viewBrands(app){
   const b=brand();const imgs=imagesOf(b.id);const C=pal(b);
   app.innerHTML=`<section style="display:grid;gap:16px"><div class="row" style="justify-content:space-between"><h1>Brands</h1><button class="btn go" id="addB">+ Add a brand</button></div>
-  <div class="blist">${S.brands.map(x=>`<button class="bcard ${x.id===b.id?'on':''}" data-b="${esc(x.id)}"><b style="font:700 19px 'Space Grotesk'">${esc(x.name)}</b><span class="small muted">${esc(x.url)}</span><span class="sw">${Object.values(pal(x)).slice(0,4).map(c=>`<span style="background:${esc(c)};width:24px;height:24px"></span>`).join('')}</span><span class="small">${x.mode==='auto'?'Posts automatically':'Approves each post'}</span></button>`).join('')}</div>
+  <div class="blist">${S.brands.map(x=>`<button class="bcard ${x.id===b.id?'on':''}" data-b="${esc(x.id)}"><b style="font:600 19px Fredoka,Nunito,sans-serif">${esc(x.name)}</b><span class="small muted">${esc(x.url)}</span><span class="sw">${Object.values(pal(x)).slice(0,4).map(c=>`<span style="background:${esc(c)};width:24px;height:24px"></span>`).join('')}</span><span class="small">${x.mode==='auto'?'Posts automatically':'Approves each post'}</span></button>`).join('')}</div>
   <div class="card" style="display:grid;gap:6px"><h2>${esc(b.name)}</h2>
   <details open><summary>How posts go out</summary><div class="choice"><button data-mode="review" class="${b.mode!=='auto'?'on':''}"><b>Let me approve each post</b>Posts wait until you tap Approve.</button><button data-mode="auto" class="${b.mode==='auto'?'on':''}"><b>Post automatically</b>Approved for you; you can still edit or hold any post.</button></div></details>
   <details ${S.openChan?'open':''}><summary>Social accounts (Buffer)</summary><div id="chanBox" style="display:grid;gap:10px"></div></details>
